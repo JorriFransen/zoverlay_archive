@@ -25,8 +25,8 @@ var bar_offset: i32 = 0;
 var brake_percentage: f32 = 1.0;
 var throttle_percentage: f32 = 0.75;
 
-var gpa_ = std.heap.GeneralPurposeAllocator(.{}){};
-const gpa = gpa_.allocator();
+var frame_arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+const frame_allocator = frame_arena.allocator();
 
 pub fn main() !void {
     // const memMapFileHandle = c.OpenFileMapping(c.FILE_MAP_READ, win.TRUE, memMapFileName);
@@ -45,6 +45,8 @@ pub fn main() !void {
     while (!rl.WindowShouldClose()) {
         input();
         try draw();
+
+        _ = frame_arena.reset(.retain_capacity);
     }
 }
 
@@ -77,11 +79,11 @@ pub fn draw() !void {
     const text_size = 75;
     var text_y_pos: c_int = (window_size.y / 2) - text_size;
 
-    const brakestr = try std.fmt.allocPrintZ(gpa, "Brake: {d}%", .{@round(brake_percentage * 100)});
+    const brakestr = try std.fmt.allocPrintZ(frame_allocator, "Brake: {d}%", .{@round(brake_percentage * 100)});
     rl.DrawText(brakestr.ptr, bar_offset, text_y_pos, text_size, rl.WHITE);
 
     text_y_pos += text_size;
-    const throttlestr = try std.fmt.allocPrintZ(gpa, "Throttle: {d}%", .{@round(throttle_percentage * 100)});
+    const throttlestr = try std.fmt.allocPrintZ(frame_allocator, "Throttle: {d}%", .{@round(throttle_percentage * 100)});
     rl.DrawText(throttlestr.ptr, bar_offset, text_y_pos, text_size, rl.WHITE);
 
     rl.EndDrawing();
