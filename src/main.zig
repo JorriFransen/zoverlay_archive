@@ -1,17 +1,7 @@
 const std = @import("std");
 const math = std.math;
-const win = std.os.windows;
-
-const c = @cImport(@cInclude("windows.h"));
 const rl = @cImport(@cInclude("raylib.h"));
-
-const dprint = std.debug.print;
-
-const memMapFileName = "Local\\IRSDKMemMapFileName";
-
-const IRSDKError = error{
-    CantOpenMemMapFile,
-};
+const irsdk = @import("irsdk.zig");
 
 const Vector2 = struct {
     x: f32,
@@ -22,47 +12,36 @@ const window_size = Vector2{ .x = 960, .y = 540 };
 const bar_width = 50;
 var bar_offset: i32 = 0;
 
-var brake_percentage: f32 = 1.0;
-var throttle_percentage: f32 = 0.75;
-
 var frame_arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
 const frame_allocator = frame_arena.allocator();
 
+var var_watches = [_]irsdk.Watched_Var{
+    .{ .name = "Clutch", .type = .Float },
+    .{ .name = "Brake", .type = .Float },
+    .{ .name = "Throttle", .type = .Float },
+};
+
+const clutch_percentage: *f32 = &var_watches[0].value;
+const brake_percentage: *f32 = &var_watches[1].value;
+const throttle_percentage: *f32 = &var_watches[2].value;
+
 pub fn main() !void {
-    // const memMapFileHandle = c.OpenFileMapping(c.FILE_MAP_READ, win.TRUE, memMapFileName);
-    //
-    // if (memMapFileHandle == null) {
-    //     // return IRSDKError.CantOpenMemMapFile;
-    //     dprint("Failed to open IR memory mapped file.\n", .{});
-    // } else {
-    //     dprint("Found IR memory mapped file!\n", .{});
-    // }
+    rl.SetTraceLogLevel(rl.LOG_WARNING);
+    rl.SetConfigFlags(rl.FLAG_WINDOW_TOPMOST);
 
     rl.InitWindow(window_size.x, window_size.y, "Test");
     rl.SetTargetFPS(60);
     defer rl.CloseWindow();
 
+    irsdk.init(&var_watches[0..]);
+
     while (!rl.WindowShouldClose()) {
-        input();
+        irsdk.update();
+
         try draw();
 
         _ = frame_arena.reset(.retain_capacity);
     }
-}
-
-pub fn input() void {
-    const shift = rl.IsKeyDown(rl.KEY_LEFT_SHIFT) or rl.IsKeyDown(rl.KEY_RIGHT_SHIFT);
-
-    const pedal_percent_target = if (shift) &throttle_percentage else &brake_percentage;
-
-    if (key_press_or_repeat(rl.KEY_LEFT_BRACKET)) {
-        pedal_percent_target.* -= 0.05;
-    }
-    if (key_press_or_repeat(rl.KEY_RIGHT_BRACKET)) {
-        pedal_percent_target.* += 0.05;
-    }
-
-    pedal_percent_target.* = math.clamp(pedal_percent_target.*, 0, 1);
 }
 
 pub fn draw() !void {
@@ -70,21 +49,34 @@ pub fn draw() !void {
     rl.ClearBackground(rl.BLACK);
 
     bar_offset = 0;
-    draw_pedal_bar(brake_percentage, rl.RED);
-    draw_pedal_bar(throttle_percentage, rl.GREEN);
-
-    // rl.DrawRectangle(0, window_size.y / 2, window_size.x, 1, rl.YELLOW);
+    draw_pedal_bar(clutch_percentage.*, rl.BLUE);
+    draw_pedal_bar(brake_percentage.*, rl.RED);
+    draw_pedal_bar(throttle_percentage.*, rl.GREEN);
 
     bar_offset += bar_width;
-    const text_size = 75;
-    var text_y_pos: c_int = (window_size.y / 2) - text_size;
+    const text_size = 50;
+    var text_y_pos: i32 = 0;
 
-    const brakestr = try std.fmt.allocPrintZ(frame_allocator, "Brake: {d}%", .{@round(brake_percentage * 100)});
-    rl.DrawText(brakestr.ptr, bar_offset, text_y_pos, text_size, rl.WHITE);
+    var constr: []const u8 = "Status: Disconnected";
+    var constr_col = rl.RED;
+    if (irsdk.has_connection()) {
+        constr = "IRSDK: Connected";
+        constr_col = rl.GREEN;
+    }
+    rl.DrawText(constr.ptr, bar_offset, text_y_pos, text_size, constr_col);
+    text_y_pos += text_size * 2;
 
+    const clutchstr = try std.fmt.allocPrintZ(frame_allocator, "clutch: {d}%", .{@round(clutch_percentage.* * 100)});
+    rl.DrawText(clutchstr.ptr, bar_offset, text_y_pos, text_size, rl.BLUE);
     text_y_pos += text_size;
-    const throttlestr = try std.fmt.allocPrintZ(frame_allocator, "Throttle: {d}%", .{@round(throttle_percentage * 100)});
-    rl.DrawText(throttlestr.ptr, bar_offset, text_y_pos, text_size, rl.WHITE);
+
+    const brakestr = try std.fmt.allocPrintZ(frame_allocator, "brake: {d}%", .{@round(brake_percentage.* * 100)});
+    rl.DrawText(brakestr.ptr, bar_offset, text_y_pos, text_size, rl.RED);
+    text_y_pos += text_size;
+
+    const throttlestr = try std.fmt.allocPrintZ(frame_allocator, "throttle: {d}%", .{@round(throttle_percentage.* * 100)});
+    rl.DrawText(throttlestr.ptr, bar_offset, text_y_pos, text_size, rl.GREEN);
+    text_y_pos += text_size;
 
     rl.EndDrawing();
 }
