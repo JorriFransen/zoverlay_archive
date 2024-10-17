@@ -148,8 +148,6 @@ pub fn update() void {
             connected = true;
 
             std.debug.print("IRSDK connected!\n", .{});
-            std.debug.print("  numBuf: {}\n", .{h.numBuf});
-            std.debug.print("  bufLen: {}\n", .{h.bufLen});
 
             if (h.ver != IRSDK_VER) @panic("Mismatching IRSDK_VER");
 
@@ -161,7 +159,7 @@ pub fn update() void {
         }
 
         if (connected) {
-            _ = update_variables();
+            update_variables();
         }
     } else unreachable;
 }
@@ -176,9 +174,10 @@ pub fn has_connection() bool {
 }
 
 fn update_watch_offsets() void {
-    const header_bytes: [*]u8 = @ptrCast(header);
-    const first_var_info: [*]VarHeader = @ptrCast(@alignCast(&header_bytes[@intCast(header.?.varHeaderOffset)]));
-    const var_info = first_var_info[0..@intCast(header.?.numVars)];
+    const h = header.?;
+    const header_bytes: [*]u8 = @ptrCast(h);
+    const first_var_info: [*]VarHeader = @ptrCast(@alignCast(&header_bytes[@intCast(h.varHeaderOffset)]));
+    const var_info = first_var_info[0..@intCast(h.numVars)];
 
     for (var_watches.*) |*vw| {
         if (vw.offset != -1) continue;
@@ -198,12 +197,14 @@ fn update_watch_offsets() void {
     }
 }
 
-fn update_variables() bool {
+fn update_variables() void {
     std.debug.assert(header != null);
     std.debug.assert(connected);
 
     if (new_data_available()) |var_buf| {
-        return update_watch_values(var_buf);
+        const res = update_watch_values(var_buf);
+        std.debug.assert(res);
+        return;
     }
 
     win.WaitForSingleObject(data_valid_event_handle.?, 16) catch |err| switch (err) {
@@ -214,13 +215,13 @@ fn update_variables() bool {
     };
 
     if (new_data_available()) |var_buf| {
-        return update_watch_values(var_buf);
+        const res = update_watch_values(var_buf);
+        std.debug.assert(res);
+        return;
     }
-
-    return false;
 }
 
-fn new_data_available() ?*VarBuf {
+fn new_data_available() ?*const VarBuf {
     const h = header.?;
 
     var latest: usize = 0;
