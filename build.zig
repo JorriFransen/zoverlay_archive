@@ -1,7 +1,5 @@
 const std = @import("std");
 
-const rl_source = @import("raylib-5.0/src/build.zig");
-
 // Although this function looks imperative, note that its job is to
 // declaratively construct a build graph that will be executed by an external
 // runner.
@@ -39,9 +37,7 @@ pub fn build(b: *std.Build) void {
         .link_libc = true,
     });
 
-    const rl = rl_source.addRaylib(b, target, optimize, .{});
-    exe.addIncludePath(.{ .cwd_relative = "raylib-5.0/src" });
-    exe.linkLibrary(rl);
+    exe.mingw_unicode_entry_point = true;
 
     // This declares intent for the executable to be installed into the
     // standard location when the user invokes the "install" step (the default

@@ -1,7 +1,13 @@
 const std = @import("std");
 const math = std.math;
-const rl = @cImport(@cInclude("raylib.h"));
+const win = std.os.windows;
+
+const util = @import("util.zig");
+const c = util.c;
+
 const irsdk = @import("irsdk.zig");
+
+const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
 var window_width: i32 = undefined;
 var window_height: i32 = undefined;
@@ -23,43 +29,49 @@ const brake_percentage: *f32 = &var_watches[1].value;
 var tp: f32 = 0.5;
 const throttle_percentage: *f32 = &tp;
 
-pub fn main() !void {
-    // rl.SetTraceLogLevel(rl.LOG_WARNING);
+pub export fn wWinMain(instance: c.HINSTANCE, prev_instance: c.HINSTANCE, cmd_line: c.PWSTR, cmd_show: c.INT) callconv(win.WINAPI) c.INT {
+    // _ = instance;
+    _ = prev_instance;
+    _ = cmd_line;
+    // _ = cmd_show;
 
-    const config_flags =
-        rl.FLAG_WINDOW_TOPMOST |
-        rl.FLAG_WINDOW_UNDECORATED |
-        // rl.FLAG_WINDOW_UNFOCUSED |
-        rl.FLAG_WINDOW_MAXIMIZED |
-        rl.FLAG_WINDOW_MOUSE_PASSTHROUGH |
-        rl.FLAG_WINDOW_TRANSPARENT;
+    zmain(instance, cmd_show) catch |err| {
+        std.log.err("{s}", .{@errorName(err)});
+        if (@errorReturnTrace()) |trace| {
+            std.debug.dumpStackTrace(trace.*);
+        }
+        return 1;
+    };
 
-    rl.SetConfigFlags(config_flags);
+    return 0;
+}
 
-    window_width = 800;
-    window_height = 600;
-
-    rl.InitWindow(window_width, window_height, "Test");
-
-    const monitor = rl.GetCurrentMonitor();
-    window_width = rl.GetMonitorWidth(monitor) - 1;
-    window_height = rl.GetMonitorHeight(monitor);
-
-    rl.SetWindowPosition(0, 0);
-    rl.SetWindowSize(window_width, window_height);
-
-    rl.SetExitKey(rl.KEY_NULL);
-
-    rl.SetTargetFPS(60);
-    defer rl.CloseWindow();
-
+pub fn zmain(instance: c.HINSTANCE, cmd_show: c.INT) util.ZOverlay_Error!void {
     irsdk.init(&var_watches[0..]);
 
-    while (!rl.WindowShouldClose()) {
-        if (rl.IsKeyPressed(rl.KEY_F7)) {
-            break;
-        }
+    const class_name = W("IRZOVWC");
 
+    var window_class = std.mem.zeroes(c.WNDCLASSEXW);
+    window_class.cbSize = @sizeOf(c.WNDCLASSEXW);
+    window_class.style = c.CS_HREDRAW | c.CS_VREDRAW;
+    window_class.lpfnWndProc = window_proc;
+    window_class.hInstance = instance;
+    window_class.lpszClassName = class_name;
+
+    // const register_result = c.RegisterClassExW(&window_class);
+    // std.debug.assert(register_result != 0);
+
+    const window_handle = c.CreateWindowExW(c.WS_EX_OVERLAPPEDWINDOW, class_name, W("Window title..."), c.WS_OVERLAPPEDWINDOW, c.CW_USEDEFAULT, c.CW_USEDEFAULT, c.CW_USEDEFAULT, c.CW_USEDEFAULT, null, null, instance, null);
+
+    if (window_handle == null) {
+        return util.report_windows_error();
+    }
+
+    _ = c.ShowWindow(window_handle, cmd_show);
+
+    const running = false;
+
+    while (running) {
         _ = frame_arena.reset(.retain_capacity);
 
         irsdk.update();
@@ -68,48 +80,52 @@ pub fn main() !void {
     }
 }
 
+fn window_proc(hwnd: c.HWND, uMsg: c_uint, wParam: c_ulonglong, lParam: c_longlong) callconv(.C) c_longlong {
+    return c.DefWindowProcW(hwnd, uMsg, wParam, lParam);
+}
+
 pub fn draw() !void {
-    rl.BeginDrawing();
-    rl.ClearBackground(.{ .r = 0, .g = 0, .b = 0, .a = 0 });
-
-    bar_offset = 0;
-    draw_pedal_bar(clutch_percentage.*, rl.BLUE);
-    draw_pedal_bar(brake_percentage.*, rl.RED);
-    draw_pedal_bar(throttle_percentage.*, rl.GREEN);
-
-    bar_offset += bar_width;
-    const text_size = 50;
-    var text_y_pos: i32 = 0;
-
-    var constr: []const u8 = "Status: Disconnected";
-    var constr_col = rl.RED;
-    if (irsdk.has_connection()) {
-        constr = "Status: Connected";
-        constr_col = rl.GREEN;
-    }
-    rl.DrawText(constr.ptr, bar_offset, text_y_pos, text_size, constr_col);
-    text_y_pos += text_size * 2;
-
-    const clutchstr = try std.fmt.allocPrintZ(frame_allocator, "clutch: {d}%", .{@round(clutch_percentage.* * 100)});
-    rl.DrawText(clutchstr.ptr, bar_offset, text_y_pos, text_size, rl.BLUE);
-    text_y_pos += text_size;
-
-    const brakestr = try std.fmt.allocPrintZ(frame_allocator, "brake: {d}%", .{@round(brake_percentage.* * 100)});
-    rl.DrawText(brakestr.ptr, bar_offset, text_y_pos, text_size, rl.RED);
-    text_y_pos += text_size;
-
-    const throttlestr = try std.fmt.allocPrintZ(frame_allocator, "throttle: {d}%", .{@round(throttle_percentage.* * 100)});
-    rl.DrawText(throttlestr.ptr, bar_offset, text_y_pos, text_size, rl.GREEN);
-    text_y_pos += text_size;
-
-    rl.EndDrawing();
+    // rl.BeginDrawing();
+    // rl.ClearBackground(.{ .r = 0, .g = 0, .b = 0, .a = 0 });
+    //
+    // bar_offset = 0;
+    // draw_pedal_bar(clutch_percentage.*, rl.BLUE);
+    // draw_pedal_bar(brake_percentage.*, rl.RED);
+    // draw_pedal_bar(throttle_percentage.*, rl.GREEN);
+    //
+    // bar_offset += bar_width;
+    // const text_size = 50;
+    // var text_y_pos: i32 = 0;
+    //
+    // var constr: []const u8 = "Status: Disconnected";
+    // var constr_col = rl.RED;
+    // if (irsdk.has_connection()) {
+    //     constr = "Status: Connected";
+    //     constr_col = rl.GREEN;
+    // }
+    // rl.DrawText(constr.ptr, bar_offset, text_y_pos, text_size, constr_col);
+    // text_y_pos += text_size * 2;
+    //
+    // const clutchstr = try std.fmt.allocPrintZ(frame_allocator, "clutch: {d}%", .{@round(clutch_percentage.* * 100)});
+    // rl.DrawText(clutchstr.ptr, bar_offset, text_y_pos, text_size, rl.BLUE);
+    // text_y_pos += text_size;
+    //
+    // const brakestr = try std.fmt.allocPrintZ(frame_allocator, "brake: {d}%", .{@round(brake_percentage.* * 100)});
+    // rl.DrawText(brakestr.ptr, bar_offset, text_y_pos, text_size, rl.RED);
+    // text_y_pos += text_size;
+    //
+    // const throttlestr = try std.fmt.allocPrintZ(frame_allocator, "throttle: {d}%", .{@round(throttle_percentage.* * 100)});
+    // rl.DrawText(throttlestr.ptr, bar_offset, text_y_pos, text_size, rl.GREEN);
+    // text_y_pos += text_size;
+    //
+    // rl.EndDrawing();
 }
 
-pub fn draw_pedal_bar(percentage: f32, color: rl.Color) void {
-    const height_in_window_space: c_int = @intFromFloat(@round(percentage * @as(f32, @floatFromInt(window_height))));
-    const inverted_y = height_in_window_space;
-
-    rl.DrawRectangle(bar_offset, inverted_y, bar_width, height_in_window_space, color);
-
-    bar_offset += bar_width;
-}
+// pub fn draw_pedal_bar(percentage: f32, color: rl.Color) void {
+//     const height_in_window_space: c_int = @intFromFloat(@round(percentage * @as(f32, @floatFromInt(window_height))));
+//     const inverted_y = height_in_window_space;
+//
+//     rl.DrawRectangle(bar_offset, inverted_y, bar_width, height_in_window_space, color);
+//
+//     bar_offset += bar_width;
+// }

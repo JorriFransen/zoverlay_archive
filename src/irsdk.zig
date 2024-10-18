@@ -1,9 +1,7 @@
 const std = @import("std");
 const win = std.os.windows;
-
-const c = @cImport({
-    @cInclude("windows.h");
-});
+const util = @import("util");
+const c = util.c;
 
 const SHARED_MEM_FILE_NAME = "Local\\IRSDKMemMapFileName";
 const DATA_VALID_EVENT_NAME = "Local\\IRSDKDataValidEvent";
