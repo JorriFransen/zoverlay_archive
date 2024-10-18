@@ -1,6 +1,6 @@
 const std = @import("std");
 const win = std.os.windows;
-const util = @import("util");
+const util = @import("util.zig");
 const c = util.c;
 
 const SHARED_MEM_FILE_NAME = "Local\\IRSDKMemMapFileName";

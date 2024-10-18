@@ -30,12 +30,7 @@ var tp: f32 = 0.5;
 const throttle_percentage: *f32 = &tp;
 
 pub export fn wWinMain(instance: c.HINSTANCE, prev_instance: c.HINSTANCE, cmd_line: c.PWSTR, cmd_show: c.INT) callconv(win.WINAPI) c.INT {
-    // _ = instance;
-    _ = prev_instance;
-    _ = cmd_line;
-    // _ = cmd_show;
-
-    zmain(instance, cmd_show) catch |err| {
+    zmain(instance, prev_instance, cmd_line, cmd_show) catch |err| {
         std.log.err("{s}", .{@errorName(err)});
         if (@errorReturnTrace()) |trace| {
             std.debug.dumpStackTrace(trace.*);
@@ -46,7 +41,10 @@ pub export fn wWinMain(instance: c.HINSTANCE, prev_instance: c.HINSTANCE, cmd_li
     return 0;
 }
 
-pub fn zmain(instance: c.HINSTANCE, cmd_show: c.INT) util.ZOverlay_Error!void {
+pub fn zmain(instance: c.HINSTANCE, prev_instance: c.HINSTANCE, cmd_line: c.PWSTR, cmd_show: c.INT) util.ZOverlay_Error!void {
+    _ = prev_instance;
+    _ = cmd_line;
+
     irsdk.init(&var_watches[0..]);
 
     const class_name = W("IRZOVWC");
@@ -58,21 +56,23 @@ pub fn zmain(instance: c.HINSTANCE, cmd_show: c.INT) util.ZOverlay_Error!void {
     window_class.hInstance = instance;
     window_class.lpszClassName = class_name;
 
-    // const register_result = c.RegisterClassExW(&window_class);
-    // std.debug.assert(register_result != 0);
+    const register_result = c.RegisterClassExW(&window_class);
+    std.debug.assert(register_result != 0);
 
     const window_handle = c.CreateWindowExW(c.WS_EX_OVERLAPPEDWINDOW, class_name, W("Window title..."), c.WS_OVERLAPPEDWINDOW, c.CW_USEDEFAULT, c.CW_USEDEFAULT, c.CW_USEDEFAULT, c.CW_USEDEFAULT, null, null, instance, null);
 
     if (window_handle == null) {
-        return util.report_windows_error();
+        try util.report_windows_error();
     }
+
+    defer _ = c.DestroyWindow(window_handle);
 
     _ = c.ShowWindow(window_handle, cmd_show);
 
-    const running = false;
-
-    while (running) {
-        _ = frame_arena.reset(.retain_capacity);
+    var msg: c.MSG = undefined;
+    while (c.GetMessageW(&msg, null, 0, 0) > 0) {
+        _ = c.TranslateMessage(&msg);
+        _ = c.DispatchMessageW(&msg);
 
         irsdk.update();
 
@@ -80,8 +80,53 @@ pub fn zmain(instance: c.HINSTANCE, cmd_show: c.INT) util.ZOverlay_Error!void {
     }
 }
 
-fn window_proc(hwnd: c.HWND, uMsg: c_uint, wParam: c_ulonglong, lParam: c_longlong) callconv(.C) c_longlong {
-    return c.DefWindowProcW(hwnd, uMsg, wParam, lParam);
+const cast = std.zig.c_translation.cast;
+
+inline fn LOWORD(l: anytype) c.WORD {
+    _ = &l;
+    return cast(c.WORD, cast(c.DWORD_PTR, l) & 0xffff);
+}
+inline fn HIWORD(l: anytype) c.WORD {
+    _ = &l;
+    return cast(c.WORD, (cast(c.DWORD_PTR, l) >> @as(c_int, 16)) & 0xffff);
+}
+
+fn window_proc(hwnd: c.HWND, uMsg: c_uint, wParam: c.WPARAM, lParam: c.LPARAM) callconv(.C) c_longlong {
+    switch (uMsg) {
+        c.WM_SIZE => {
+            window_width = LOWORD(lParam);
+            window_height = HIWORD(lParam);
+            return 1;
+        },
+
+        c.WM_PAINT => {
+            var ps: c.PAINTSTRUCT = undefined;
+            const hdc = c.BeginPaint(hwnd, &ps);
+
+            const brush = c.CreateSolidBrush(c.RGB(255, 0, 0));
+
+            _ = c.FillRect(hdc, &ps.rcPaint, brush);
+
+            _ = c.EndPaint(hwnd, &ps);
+            return 1;
+        },
+
+        c.WM_KEYDOWN => {
+            if (wParam == c.VK_F7) {
+                _ = c.DestroyWindow(hwnd);
+            }
+            return 1;
+        },
+
+        c.WM_DESTROY => {
+            c.PostQuitMessage(0);
+            return 0;
+        },
+
+        else => {
+            return c.DefWindowProcW(hwnd, uMsg, wParam, lParam);
+        },
+    }
 }
 
 pub fn draw() !void {
