@@ -3,10 +3,12 @@ pub const c = @cImport({
 });
 
 const std = @import("std");
+const cast = std.zig.c_translation.cast;
 const win = std.os.windows;
 
 pub const ZOverlay_Error = error{
     Win32_Error,
+    GL_Error,
 };
 
 pub fn report_windows_error() ZOverlay_Error!void {
@@ -20,4 +22,13 @@ pub fn report_windows_error() ZOverlay_Error!void {
     std.debug.print("Windows error: {}:{s}: {s}\n", .{ @intFromEnum(err), @tagName(err), err_str });
 
     return error.Win32_Error;
+}
+
+pub inline fn LOWORD(l: anytype) c.WORD {
+    _ = &l;
+    return cast(c.WORD, cast(c.DWORD_PTR, l) & 0xffff);
+}
+pub inline fn HIWORD(l: anytype) c.WORD {
+    _ = &l;
+    return cast(c.WORD, (cast(c.DWORD_PTR, l) >> @as(c_int, 16)) & 0xffff);
 }

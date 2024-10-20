@@ -39,6 +39,16 @@ pub fn build(b: *std.Build) void {
 
     exe.mingw_unicode_entry_point = true;
     exe.linkSystemLibrary("gdi32");
+    exe.linkSystemLibrary("Opengl32");
+
+    const gl_bindings = @import("zigglgen").generateBindingsModule(b, .{
+        .api = .gl,
+        .version = .@"4.1",
+        .profile = .core,
+        .extensions = &.{ .ARB_clip_control, .NV_scissor_exclusive },
+    });
+
+    exe.root_module.addImport("gl", gl_bindings);
 
     // This declares intent for the executable to be installed into the
     // standard location when the user invokes the "install" step (the default
