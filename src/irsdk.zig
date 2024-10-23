@@ -1,10 +1,10 @@
 const std = @import("std");
-const win = std.os.windows;
-const util = @import("util.zig");
-const c = util.c;
+const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
-const SHARED_MEM_FILE_NAME = "Local\\IRSDKMemMapFileName";
-const DATA_VALID_EVENT_NAME = "Local\\IRSDKDataValidEvent";
+const win = @import("windows.zig");
+
+const SHARED_MEM_FILE_NAME = W("Local\\IRSDKMemMapFileName");
+const DATA_VALID_EVENT_NAME = W("Local\\IRSDKDataValidEvent");
 const MAX_BUFS = 4;
 const MAX_STRING = 32;
 const MAX_DESC = 64;
@@ -105,33 +105,43 @@ pub fn init_shared_memory() bool {
         return false;
     }
 
-    shared_mem_file_handle = c.OpenFileMapping(c.FILE_MAP_READ, c.TRUE, SHARED_MEM_FILE_NAME);
+    if (shared_mem_file_handle) |handle| {
+        _ = win.CloseHandle(handle);
+        shared_mem_file_handle = null;
+    }
 
-    if (shared_mem_file_handle == null) {
-        // std.debug.print("!! Failed to open IRSDK shared memory file\n", .{});
+    if (shared_mem) |handle| {
+        _ = win.UnmapViewOfFile(handle);
+        shared_mem = null;
+    }
+
+    if (data_valid_event_handle) |handle| {
+        _ = win.CloseHandle(handle);
+        data_valid_event_handle = null;
+    }
+
+    if (win.OpenFileMappingW(win.FILE_MAP_READ, win.TRUE, SHARED_MEM_FILE_NAME)) |handle| {
+        shared_mem_file_handle = handle;
+    } else {
         shared_mem_initialized = false;
         return shared_mem_initialized;
     }
 
-    if (shared_mem == null) {
-        shared_mem = c.MapViewOfFile(shared_mem_file_handle, c.FILE_MAP_READ, 0, 0, 0);
-        if (shared_mem == null) {
-            // std.debug.print("!! Failed to map IRSDK shared memory file\n", .{});
-            shared_mem_initialized = false;
-            return shared_mem_initialized;
-        }
-
-        header = @ptrCast(@alignCast(shared_mem));
+    if (win.MapViewOfFile(shared_mem_file_handle, win.FILE_MAP_READ, 0, 0, 0)) |ptr| {
+        shared_mem = ptr;
+    } else {
+        // std.debug.print("!! Failed to map IRSDK shared memory file\n", .{});
+        shared_mem_initialized = false;
+        return shared_mem_initialized;
     }
 
-    if (data_valid_event_handle == null) {
-        data_valid_event_handle = c.OpenEventA(c.SYNCHRONIZE, c.FALSE, DATA_VALID_EVENT_NAME);
-        last_tick_count = std.math.maxInt(i32);
+    header = @ptrCast(@alignCast(shared_mem));
 
-        if (data_valid_event_handle != null) {
-            shared_mem_initialized = true;
-            return shared_mem_initialized;
-        }
+    if (win.OpenEventW(win.SYNCHRONIZE, win.FALSE, DATA_VALID_EVENT_NAME)) |handle| {
+        data_valid_event_handle = handle;
+        last_tick_count = std.math.maxInt(i32);
+        shared_mem_initialized = true;
+        return shared_mem_initialized;
     }
 
     shared_mem_initialized = false;
@@ -205,7 +215,7 @@ fn update_variables() void {
         return;
     }
 
-    win.WaitForSingleObject(data_valid_event_handle.?, 16) catch |err| switch (err) {
+    std.os.windows.WaitForSingleObject(data_valid_event_handle.?, 16) catch |err| switch (err) {
         error.WaitTimeOut => {}, // This is ok, continue
         else => {
             @panic("WaitForSingleObject failure...");
