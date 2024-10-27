@@ -3,6 +3,8 @@ const zeroinit = std.mem.zeroes;
 
 const win_c = @cImport(@cInclude("windows.h"));
 
+pub usingnamespace @import("windows/messages.zig");
+
 pub const ZOverlay_Error = error{
     Win32_Error,
     GL_Error,
@@ -13,6 +15,7 @@ pub const DWORD = i32;
 pub const CHAR = u8;
 pub const WCHAR = u16;
 pub const INT = c_int;
+pub const UINT = c_uint;
 pub const SIZE_T = usize;
 pub const BOOL = i32;
 pub const LONG_PTR = i64;
@@ -104,6 +107,23 @@ pub const DWM_BB_BLURREGION: u32 = 2;
 pub const GWL_EXSTYLE: c_int = -20;
 pub const HTNOWHERE = 0;
 
+pub const NIM_ADD: DWORD = 0x00;
+pub const NIM_MODIFY: DWORD = 0x01;
+pub const NIM_DELETE: DWORD = 0x02;
+pub const NIM_SETFOCUS: DWORD = 0x03;
+pub const NIM_SETVERSION: DWORD = 0x04;
+
+pub const NIF_MESSAGE: UINT = 0x001;
+pub const NIF_ICON: UINT = 0x002;
+pub const NIF_TIP: UINT = 0x004;
+pub const NIF_STATE: UINT = 0x008;
+pub const NIF_INFO: UINT = 0x010;
+pub const NIF_GUID: UINT = 0x020;
+pub const NIF_REALTIME: UINT = 0x040;
+pub const NIF_SHOWTIP: UINT = 0x080;
+
+pub const NOTIFYICON_VERSION_4 = 4;
+
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
 pub extern "kernel32" fn FreeLibrary(hLibModule: ?HMODULE) callconv(.C) BOOL;
@@ -140,6 +160,7 @@ pub extern "gdi32" fn DescribePixelFormat(hdc: ?HDC, iPixelFormat: i32, nBytes: 
 pub extern "gdi32" fn SwapBuffers(param0: ?HDC) callconv(.C) BOOL;
 pub extern "gdi32" fn CreateRectRgn(x1: c_int, y1: c_int, x2: c_int, y2: c_int) callconv(.C) HRGN;
 pub extern "gdi32" fn DeleteObject(ho: HGDIOBJ) callconv(.C) BOOL;
+pub extern "shell32" fn Shell_NotifyIconW(dwMessage: DWORD, lpData: *const NOTIFYICONDATAW) callconv(.C) BOOL;
 
 pub fn report_error() ZOverlay_Error!void {
     const err: std.os.windows.Win32Error = @enumFromInt(GetLastError());
@@ -639,6 +660,36 @@ pub const FILE_MAP = packed struct(DWORD) {
     RESERVE: u1 = 0,
 };
 
+const NOTIFYICONDATAW_DUMMYUNION = extern union {
+    uTimeout: UINT,
+    uVersion: UINT,
+};
+
+pub const NOTIFYICONDATAW = extern struct {
+    cbSize: DWORD = @sizeOf(@This()),
+    hWnd: ?HWND = null,
+    uID: UINT = 0,
+    uFlags: UINT = 0,
+    uCallbackMessage: UINT = 0,
+    hIcon: ?HICON = null,
+    szTip: [128]WCHAR = zeroinit([128]WCHAR),
+    dwState: DWORD = 0,
+    dwStateMask: DWORD = 0,
+    szInfo: [256]WCHAR = zeroinit([256]WCHAR),
+    DUMMYUNIONNAME: NOTIFYICONDATAW_DUMMYUNION = zeroinit(NOTIFYICONDATAW_DUMMYUNION),
+    szInfoTitle: [64]WCHAR = zeroinit([64]WCHAR),
+    dwInfoFlags: DWORD = 0,
+    guidItem: GUID = zeroinit(GUID),
+    hBalloonIcon: ?HICON = null,
+};
+
+pub const GUID = extern struct {
+    Data1: c_ulong,
+    Data2: c_ushort,
+    Data3: c_ushort,
+    Data4: [8]c_char,
+};
+
 pub const SYS_COLOR_INDEX = enum(u32) {
     @"3DDKSHADOW" = 21,
     @"3DFACE" = 15,
@@ -676,244 +727,6 @@ pub const SYS_COLOR_INDEX = enum(u32) {
     WINDOW = 5,
     WINDOWFRAME = 6,
     WINDOWTEXT = 8,
-};
-
-pub const WM = enum(u32) {
-    NULL = 0,
-    CREATE = 1,
-    DESTROY = 2,
-    MOVE = 3,
-    SIZE = 5,
-    ACTIVATE = 6,
-    SETFOCUS = 7,
-    KILLFOCUS = 8,
-    ENABLE = 10,
-    SETREDRAW = 11,
-    SETTEXT = 12,
-    GETTEXT = 13,
-    GETTEXTLENGTH = 14,
-    PAINT = 15,
-    CLOSE = 16,
-    QUERYENDSESSION = 17,
-    QUIT = 18,
-    QUERYOPEN = 19,
-    ERASEBKGND = 20,
-    SYSCOLORCHANGE = 21,
-    ENDSESSION = 22,
-    SYSTEMERROR = 23,
-    SHOWWINDOW = 24,
-    CTLCOLOR = 25,
-    WININICHANGE = 26,
-    // SETTINGCHANGE = 26,
-    DEVMODECHANGE = 27,
-    ACTIVATEAPP = 28,
-    FONTCHANGE = 29,
-    TIMECHANGE = 30,
-    CANCELMODE = 31,
-    SETCURSOR = 32,
-    MOUSEACTIVATE = 33,
-    CHILDACTIVATE = 34,
-    QUEUESYNC = 35,
-    GETMINMAXINFO = 36,
-    PAINTICON = 38,
-    ICONERASEBKGND = 39,
-    NEXTDLGCTL = 40,
-    SPOOLERSTATUS = 42,
-    DRAWITEM = 43,
-    MEASUREITEM = 44,
-    DELETEITEM = 45,
-    VKEYTOITEM = 46,
-    CHARTOITEM = 47,
-
-    SETFONT = 48,
-    GETFONT = 49,
-    SETHOTKEY = 50,
-    GETHOTKEY = 51,
-    QUERYDRAGICON = 55,
-    COMPAREITEM = 57,
-    COMPACTING = 65,
-    WINDOWPOSCHANGING = 70,
-    WINDOWPOSCHANGED = 71,
-    POWER = 72,
-    COPYDATA = 74,
-    CANCELJOURNAL = 75,
-    NOTIFY = 78,
-    INPUTLANGCHANGEREQUEST = 80,
-    INPUTLANGCHANGE = 81,
-    TCARD = 82,
-    HELP = 83,
-    USERCHANGED = 84,
-    NOTIFYFORMAT = 85,
-    CONTEXTMENU = 123,
-    STYLECHANGING = 124,
-    STYLECHANGED = 125,
-    DISPLAYCHANGE = 126,
-    GETICON = 127,
-    SETICON = 128,
-
-    NCCREATE = 129,
-    NCDESTROY = 130,
-    NCCALCSIZE = 131,
-    NCHITTEST = 132,
-    NCPAINT = 133,
-    NCACTIVATE = 134,
-    GETDLGCODE = 135,
-
-    UAHDESTROYWINDOW = 144,
-    UAHDRAWMENU = 145,
-    UAHDRAWMENUITEM = 146,
-    UAHINITMENU = 147,
-    UAHMEASUREMENUITEM = 148,
-    UAHNCPAINTMENUPOPUP = 149,
-
-    NCMOUSEMOVE = 160,
-    NCLBUTTONDOWN = 161,
-    NCLBUTTONUP = 162,
-    NCLBUTTONDBLCLK = 163,
-    NCRBUTTONDOWN = 164,
-    NCRBUTTONUP = 165,
-    NCRBUTTONDBLCLK = 166,
-    NCMBUTTONDOWN = 167,
-    NCMBUTTONUP = 168,
-    NCMBUTTONDBLCLK = 169,
-
-    // KEYFIRST = 256,
-    KEYDOWN = 256,
-    KEYUP = 257,
-    CHAR = 258,
-    DEADCHAR = 259,
-    SYSKEYDOWN = 260,
-    SYSKEYUP = 261,
-    SYSCHAR = 262,
-    SYSDEADCHAR = 263,
-    KEYLAST = 264,
-
-    IME_STARTCOMPOSITION = 269,
-    IME_ENDCOMPOSITION = 270,
-    IME_COMPOSITION = 271,
-    // IME_KEYLAST = 271,
-
-    INITDIALOG = 272,
-    COMMAND = 273,
-    SYSCOMMAND = 274,
-    TIMER = 275,
-    HSCROLL = 276,
-    VSCROLL = 277,
-    INITMENU = 278,
-    INITMENUPOPUP = 279,
-    MENUSELECT = 287,
-    MENUCHAR = 288,
-    ENTERIDLE = 289,
-
-    CTLCOLORMSGBOX = 306,
-    CTLCOLOREDIT = 307,
-    CTLCOLORLISTBOX = 308,
-    CTLCOLORBTN = 309,
-    CTLCOLORDLG = 310,
-    CTLCOLORSCROLLBAR = 311,
-    CTLCOLORSTATIC = 312,
-
-    // MOUSEFIRST = 512,
-    MOUSEMOVE = 512,
-    LBUTTONDOWN = 513,
-    LBUTTONUP = 514,
-    LBUTTONDBLCLK = 515,
-    RBUTTONDOWN = 516,
-    RBUTTONUP = 517,
-    RBUTTONDBLCLK = 518,
-    MBUTTONDOWN = 519,
-    MBUTTONUP = 520,
-    MBUTTONDBLCLK = 521,
-    MOUSEWHEEL = 522,
-    MOUSEHWHEEL = 526,
-
-    PARENTNOTIFY = 528,
-    ENTERMENULOOP = 529,
-    EXITMENULOOP = 530,
-    NEXTMENU = 531,
-    SIZING = 532,
-    CAPTURECHANGED = 533,
-    MOVING = 534,
-    POWERBROADCAST = 536,
-    DEVICECHANGE = 537,
-
-    MDICREATE = 544,
-    MDIDESTROY = 545,
-    MDIACTIVATE = 546,
-    MDIRESTORE = 547,
-    MDINEXT = 548,
-    MDIMAXIMIZE = 549,
-    MDITILE = 550,
-    MDICASCADE = 551,
-    MDIICONARRANGE = 552,
-    MDIGETACTIVE = 553,
-    MDISETMENU = 560,
-    ENTERSIZEMOVE = 561,
-    EXITSIZEMOVE = 562,
-    DROPFILES = 563,
-    MDIREFRESHMENU = 564,
-
-    IME_SETCONTEXT = 641,
-    IME_NOTIFY = 642,
-    IME_CONTROL = 643,
-    IME_COMPOSITIONFULL = 644,
-    IME_SELECT = 645,
-    IME_CHAR = 646,
-    IME_KEYDOWN = 656,
-    IME_KEYUP = 657,
-
-    MOUSEHOVER = 673,
-    NCMOUSELEAVE = 674,
-    MOUSELEAVE = 675,
-
-    CUT = 768,
-    COPY = 769,
-    PASTE = 770,
-    CLEAR = 771,
-    UNDO = 772,
-
-    RENDERFORMAT = 773,
-    RENDERALLFORMATS = 774,
-    DESTROYCLIPBOARD = 775,
-    DRAWCLIPBOARD = 776,
-    PAINTCLIPBOARD = 777,
-    VSCROLLCLIPBOARD = 778,
-    SIZECLIPBOARD = 779,
-    ASKCBFORMATNAME = 780,
-    CHANGECBCHAIN = 781,
-    HSCROLLCLIPBOARD = 782,
-    QUERYNEWPALETTE = 783,
-    PALETTEISCHANGING = 784,
-    PALETTECHANGED = 785,
-
-    HOTKEY = 786,
-    PRINT = 791,
-    PRINTCLIENT = 792,
-
-    DWMCOMPOSITIONCHANGED = 798,
-    DWMNCRENDERINGCHANGED = 799,
-    DWMCOLORIZATIONCOLORCHANGED = 800,
-
-    HANDHELDFIRST = 856,
-    HANDHELDLAST = 863,
-    PENWINFIRST = 896,
-    PENWINLAST = 911,
-    COALESCE_FIRST = 912,
-    COALESCE_LAST = 927,
-    // DDE_FIRST = 992,
-    DDE_INITIATE = 992,
-    DDE_TERMINATE = 993,
-    DDE_ADVISE = 994,
-    DDE_UNADVISE = 995,
-    DDE_ACK = 996,
-    DDE_DATA = 997,
-    DDE_REQUEST = 998,
-    DDE_POKE = 999,
-    DDE_EXECUTE = 1000,
-    // DDE_LAST = 1000,
-
-    USER = 1024,
-    APP = 32768,
 };
 
 pub const VIRTUAL_KEY = enum(u16) {

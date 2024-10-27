@@ -6,6 +6,7 @@ const gl = gll.gl;
 const wgl = gll.wgl;
 
 const win = @import("windows.zig");
+const WM_APP_NOTIFYCALLBACK = win.WM_APP + 1;
 
 const irsdk = @import("irsdk.zig");
 
@@ -146,6 +147,17 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     const glsl_version_str = gl.getString(gl.SHADING_LANGUAGE_VERSION).?;
     std.log.info("GLSL_VERSION: {s}", .{glsl_version_str});
 
+    var nim = win.NOTIFYICONDATAW{
+        .hWnd = window_handle,
+        .uFlags = win.NIF_ICON | win.NIF_TIP | win.NIF_MESSAGE | win.NIF_SHOWTIP,
+        .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
+    };
+    _ = win.Shell_NotifyIconW(win.NIM_ADD, &nim);
+
+    nim.DUMMYUNIONNAME.uVersion = win.NOTIFYICON_VERSION_4;
+    const icon_result = win.Shell_NotifyIconW(win.NIM_SETVERSION, &nim);
+    std.debug.assert(icon_result != 0);
+
     var msg: win.MSG = undefined;
     while (win.PeekMessageW(&msg, null, 0, 0, .{ .REMOVE = 1 }) != 0) {
         _ = win.TranslateMessage(&msg);
@@ -208,18 +220,18 @@ fn init_gl_extensions(instance: win.HINSTANCE, gl_lib: win.HMODULE) !void {
 }
 
 fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARAM) callconv(.C) isize {
-    if (uMsg >= 0xC000 and uMsg <= 0xFFFF) return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
+    // if (uMsg >= 0xC000 and uMsg <= 0xFFFF) return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
 
-    const wm = std.meta.intToEnum(win.WM, uMsg) catch {
-        std.log.err("Unhandled window message: {}", .{uMsg});
-        @panic("Unandled window message...");
-        // return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
-    };
+    // const wm = std.meta.intToEnum(win.WM, uMsg) catch {
+    //     std.log.err("Unhandled window message: {}", .{uMsg});
+    //     @panic("Unandled window message...");
+    //     // return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
+    // };
 
     // std.log.debug("Received wm: {}", .{wm});
 
-    switch (wm) {
-        .SIZE => {
+    switch (uMsg) {
+        win.WM_SIZE => {
             const new_size: packed struct { height: win.WORD, width: win.WORD, pad: win.DWORD } = @bitCast(lParam);
 
             window_width = new_size.width;
@@ -228,11 +240,11 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
             return 1;
         },
 
-        .PAINT => {
+        win.WM_PAINT => {
             return 1;
         },
 
-        .KEYDOWN => {
+        win.WM_KEYDOWN => {
             const vk: win.VIRTUAL_KEY = @enumFromInt(wParam);
             if (vk == win.VK_F7 or vk == win.VK_ESCAPE) {
                 _ = win.DestroyWindow(hwnd);
@@ -240,20 +252,25 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
             return 1;
         },
 
-        .DESTROY => {
+        win.WM_DESTROY => {
             win.PostQuitMessage(0);
             return 0;
         },
 
-        .DWMCOMPOSITIONCHANGED, .DWMCOLORIZATIONCOLORCHANGED => {
+        win.WM_DWMCOMPOSITIONCHANGED, win.WM_DWMCOLORIZATIONCOLORCHANGED => {
             update_window_transparency(hwnd.?) catch {
                 @panic("Unable to update window transparency");
             };
             return 0;
         },
 
-        .NCHITTEST => {
+        win.WM_NCHITTEST => {
             return win.HTNOWHERE;
+        },
+
+        WM_APP_NOTIFYCALLBACK => {
+            std.log.debug("Tray icon callback...\t{}\t{}", .{ wParam, lParam });
+            return 0;
         },
 
         else => {
