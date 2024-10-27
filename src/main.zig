@@ -49,76 +49,6 @@ pub export fn wWinMain(instance: win.HINSTANCE, prev_instance: ?win.HINSTANCE, c
 pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     irsdk.init(&var_watches[0..]);
 
-    try init_gl_extensions(instance);
-
-    const window_class = win.WNDCLASSEXW{
-        .style = .{ .HREDRAW = 1, .VREDRAW = 1, .OWNDC = 1 },
-        .lpfnWndProc = window_proc,
-        .hInstance = instance,
-        .hbrBackground = @ptrFromInt(@intFromEnum(win.COLOR_WINDOW)),
-        .lpszClassName = W("IRZOVWC"),
-    };
-
-    if (win.RegisterClassExW(&window_class) == 0) {
-        try win.report_error();
-    }
-
-    const style = win.WINDOW_STYLE{ .VISIBLE = 1, .POPUP = 1 };
-
-    const screen_width = win.GetSystemMetrics(.CXSCREEN);
-    const screen_height = win.GetSystemMetrics(.CYSCREEN);
-
-    const window_handle = win.CreateWindowExW(.{ .TRANSPARENT = 1 }, window_class.lpszClassName, W("ZOverlay"), style, 10, 10, screen_width - 20, screen_height - 20, null, null, instance, null);
-    if (window_handle == null) {
-        try win.report_error();
-    }
-
-    _ = win.ShowWindow(window_handle, @bitCast(cmd_show));
-    _ = win.ShowWindow(window_handle, .{ .SHOWNORMAL = 1 });
-
-    _ = win.SetWindowPos(window_handle, win.HWND_TOPMOST, 0, 0, 0, 0, .{ .NOMOVE = 1, .NOSIZE = 1 });
-
-    const dc = win.GetDC(window_handle).?;
-
-    const pixel_format_attribs = [_]c_int{ wgl.DRAW_TO_WINDOW_ARB, gl.TRUE, wgl.SUPPORT_OPENGL_ARB, gl.TRUE, wgl.DOUBLE_BUFFER_ARB, gl.TRUE, wgl.ACCELERATION_ARB, wgl.FULL_ACCELERATION_ARB, wgl.PIXEL_TYPE_ARB, wgl.TYPE_RGBA_ARB, wgl.COLOR_BITS_ARB, 32, wgl.DEPTH_BITS_ARB, 24, wgl.STENCIL_BITS_ARB, 8, 0 };
-
-    var pixel_format: i32 = undefined;
-    var num_formats: c_uint = undefined;
-
-    if (wgl.choosePixelFormatARB(dc, @ptrCast(&pixel_format_attribs), null, 1, @ptrCast(&pixel_format), &num_formats) == win.FALSE) {
-        std.log.err("wglChoosePixelFormat failed", .{});
-        return error.GL_Error;
-    }
-    if (num_formats <= 0) {
-        std.log.err("Failed to set modern gl pixelformat", .{});
-        return error.GL_Error;
-    }
-
-    var pfd: win.PIXELFORMATDESCRIPTOR = undefined;
-    _ = win.DescribePixelFormat(dc, pixel_format, @sizeOf(@TypeOf(pfd)), &pfd);
-    if (win.SetPixelFormat(dc, pixel_format, &pfd) == win.FALSE) {
-        std.log.err("Failed to set modern gl pixelformat", .{});
-        return error.GL_Error;
-    }
-
-    const gl41_attribs = [_]c_int{
-        wgl.CONTEXT_MAJOR_VERSION_ARB, 4,
-        wgl.CONTEXT_MINOR_VERSION_ARB, 1,
-        wgl.CONTEXT_PROFILE_MASK_ARB,  wgl.CONTEXT_CORE_PROFILE_BIT_ARB,
-        0,
-    };
-
-    const gl_context = wgl.createContextAttribsARB(dc, null, @ptrCast(&gl41_attribs));
-    if (gl_context == null) {
-        std.log.err("Failed to create modern gl context", .{});
-        return error.GL_Error;
-    }
-
-    if (win.wglMakeCurrent(dc, gl_context) == 0) {
-        std.log.err("Failed to activate modern gl context", .{});
-        return error.GL_Error;
-    }
-
     var gl_lib: win.HMODULE = undefined;
     if (win.LoadLibraryW(W("Opengl32"))) |lib| {
         gl_lib = lib;
@@ -127,6 +57,83 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         return error.GL_Error;
     }
     defer _ = win.FreeLibrary(gl_lib);
+
+    try init_gl_extensions(instance, gl_lib);
+
+    const window_class = win.WNDCLASSEXW{
+        .style = .{ .HREDRAW = 1, .VREDRAW = 1, .OWNDC = 1 },
+        .lpfnWndProc = window_proc,
+        .hInstance = instance,
+        .hbrBackground = @ptrFromInt(0),
+        .lpszClassName = W("IRZOVWC"),
+        .hCursor = win.LoadCursorW(null, win.IDC_ARROW),
+    };
+
+    if (win.RegisterClassExW(&window_class) == 0) {
+        try win.report_error();
+    }
+
+    const screen_width = @divTrunc(win.GetSystemMetrics(.CXSCREEN), 2);
+    const screen_height = @divTrunc(win.GetSystemMetrics(.CYSCREEN), 2);
+
+    const ex_style = win.WINDOW_EX_STYLE{ .APPWINDOW = 1, .TOPMOST = 1 };
+    const style = win.WINDOW_STYLE{ .CLIPSIBLINGS = 1, .CLIPCHILDREN = 1, .POPUP = 1 };
+
+    var window_handle: win.HWND = undefined;
+
+    if (win.CreateWindowExW(ex_style, window_class.lpszClassName, W("ZOverlay"), style, 50, 50, screen_width - 100, screen_height - 100, null, null, instance, null)) |handle| {
+        window_handle = handle;
+    } else {
+        try win.report_error();
+    }
+
+    try update_window_transparency(window_handle);
+
+    _ = win.ShowWindow(window_handle, @bitCast(cmd_show));
+    _ = win.ShowWindow(window_handle, .{ .SHOWNORMAL = 1 });
+
+    // _ = win.SetWindowPos(window_handle, win.HWND_TOPMOST, 0, 0, 0, 0, .{ .NOMOVE = 1, .NOSIZE = 1 });
+
+    const dc = win.GetDC(window_handle).?;
+
+    const pixel_format = wgl.choose_pixel_format(window_handle, dc);
+    if (pixel_format == 0) {
+        return error.GL_Error;
+    }
+
+    var pfd: win.PIXELFORMATDESCRIPTOR = undefined;
+    if (win.DescribePixelFormat(dc, pixel_format, @sizeOf(@TypeOf(pfd)), &pfd) == 0) {
+        std.log.err("WGL: Failed to retrieve PFD for selected pixel format", .{});
+        return error.GL_Error;
+    }
+
+    if (win.SetPixelFormat(dc, pixel_format, &pfd) == win.FALSE) {
+        std.log.err("WGL: Failed to set selected pixel format", .{});
+        return error.GL_Error;
+    }
+
+    // std.log.debug("pfd: {}", .{pfd});
+
+    std.debug.assert(wgl.ARB_create_context);
+    std.debug.assert(wgl.ARB_create_context_profile);
+
+    const attribs = [_]c_int{
+        wgl.CONTEXT_MAJOR_VERSION_ARB, 4,
+        wgl.CONTEXT_MINOR_VERSION_ARB, 1,
+        0,                             0,
+    };
+
+    var gl_context: win.HGLRC = undefined;
+    if (wgl.createContextAttribsARB(dc, null, @ptrCast(&attribs))) |context| {
+        gl_context = context;
+    } else {
+        std.debug.assert(false);
+    }
+
+    if (wgl.makeCurrent(dc, gl_context) == win.FALSE) {
+        std.log.err("Failed to make gl context current", .{});
+        return error.GL_Error;
+    }
 
     try gl.load_procs(gl_lib);
 
@@ -150,7 +157,32 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     }
 }
 
-fn init_gl_extensions(instance: win.HINSTANCE) !void {
+fn update_window_transparency(window_handle: win.HWND) !void {
+    var composition: win.BOOL = undefined;
+    if (win.DwmIsCompositionEnabled(&composition) != win.S_OK or composition == win.FALSE) {
+        std.log.err("Dwm composition not enabled", .{});
+        return error.Win32_Error;
+    }
+
+    var colorization: win.DWORD = undefined;
+    var opaque_blend: win.BOOL = undefined;
+
+    if (win.DwmGetColorizationColor(&colorization, &opaque_blend) != win.S_OK or opaque_blend == win.FALSE) {
+        std.log.err("Dwm failed to get colorization color", .{});
+        return error.Win32_Error;
+    }
+
+    const region = win.CreateRectRgn(0, 0, -1, -1);
+    var bb = win.DWM_BLURBEHIND{
+        .dwFlags = win.DWM_BB_ENABLE | win.DWM_BB_BLURREGION,
+        .hRgnBlur = region,
+        .fEnable = win.TRUE,
+    };
+    _ = win.DwmEnableBlurBehindWindow(window_handle, &bb);
+    _ = win.DeleteObject(region);
+}
+
+fn init_gl_extensions(instance: win.HINSTANCE, gl_lib: win.HMODULE) !void {
 
     // Create a dummy window to load gl extensions
     const window_class = win.WNDCLASSW{
@@ -170,51 +202,22 @@ fn init_gl_extensions(instance: win.HINSTANCE) !void {
         try win.report_error();
     }
 
-    const dummy_dc = win.GetDC(dummy_window);
-    const pfd = win.PIXELFORMATDESCRIPTOR{
-        .nVersion = 1,
-        .dwFlags = .{ .DRAW_TO_WINDOW = 1, .SUPPORT_OPENGL = 1, .DOUBLEBUFFER = 1 },
-        .iPixelType = .RGBA,
-        .cColorBits = 32,
-        .cAlphaBits = 32,
-        .iLayerType = .MAIN_PLANE,
-        .cDepthBits = 24,
-        .cStencilBits = 8,
-    };
+    try wgl.init(dummy_window.?, gl_lib);
 
-    const pixel_format = win.ChoosePixelFormat(dummy_dc, &pfd);
-    if (pixel_format == 0) {
-        std.log.err("Unable to find suitable pixel format", .{});
-        try win.report_error();
-    }
-
-    if (win.SetPixelFormat(dummy_dc, pixel_format, &pfd) == win.FALSE) {
-        std.log.err("Unable to set pixel format", .{});
-        try win.report_error();
-    }
-
-    const dummy_context = win.wglCreateContext(dummy_dc);
-    if (dummy_context == null) {
-        std.log.err("OpenGL dummy context creation failed", .{});
-        return error.GL_Error;
-    }
-
-    if (win.wglMakeCurrent(dummy_dc, dummy_context) == 0) {
-        std.log.err("OpenGL dummy context current.", .{});
-        return error.GL_Error;
-    }
-
-    try wgl.load_procs();
-
-    _ = win.wglMakeCurrent(dummy_dc, null);
-    _ = win.wglDeleteContext(dummy_context);
-    _ = win.ReleaseDC(dummy_window, dummy_dc);
     _ = win.DestroyWindow(dummy_window);
 }
 
 fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARAM) callconv(.C) isize {
-    switch (uMsg) {
-        win.WM_SIZE => {
+    if (uMsg >= 0xC000 and uMsg <= 0xFFFF) return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
+
+    const wm = std.meta.intToEnum(win.WM, uMsg) catch {
+        std.log.err("Unhandled window message: {}", .{uMsg});
+        @panic("Unandled window message...");
+        // return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
+    };
+
+    switch (wm) {
+        .SIZE => {
             const new_size: packed struct { height: win.WORD, width: win.WORD, pad: win.DWORD } = @bitCast(lParam);
 
             window_width = new_size.width;
@@ -223,11 +226,11 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
             return 1;
         },
 
-        win.WM_PAINT => {
+        .PAINT => {
             return 1;
         },
 
-        win.WM_KEYDOWN => {
+        .KEYDOWN => {
             const vk: win.VIRTUAL_KEY = @enumFromInt(wParam);
             if (vk == win.VK_F7 or vk == win.VK_ESCAPE) {
                 _ = win.DestroyWindow(hwnd);
@@ -235,8 +238,15 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
             return 1;
         },
 
-        win.WM_DESTROY => {
+        .DESTROY => {
             win.PostQuitMessage(0);
+            return 0;
+        },
+
+        .DWMCOMPOSITIONCHANGED, .DWMCOLORIZATIONCOLORCHANGED => {
+            update_window_transparency(hwnd.?) catch {
+                @panic("Unable to update window transparency");
+            };
             return 0;
         },
 

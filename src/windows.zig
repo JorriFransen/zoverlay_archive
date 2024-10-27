@@ -32,6 +32,9 @@ pub const HICON = *opaque {};
 pub const HCURSOR = HICON;
 pub const HBRUSH = *opaque {};
 pub const HMENU = *opaque {};
+pub const HRESULT = i32;
+pub const HGDIOBJ = *opaque {};
+pub const HRGN = HGDIOBJ;
 
 pub const WPARAM = usize;
 pub const LPARAM = isize;
@@ -50,24 +53,9 @@ pub const SUBLANG_DEFAULT = 1;
 pub const CW_USEDEFAULT = @as(i32, -2147483648);
 pub const HWND_TOPMOST = std.zig.c_translation.cast(HWND, -1);
 
-pub const WM_DESTROY = 2;
-pub const WM_SIZE = 5;
-pub const WM_PAINT = 15;
-pub const WM_KEYDOWN = 256;
-
 pub const FILE_MAP_WRITE = FILE_MAP{ .WRITE = 1 };
 pub const FILE_MAP_READ = FILE_MAP{ .READ = 1 };
-pub const FILE_MAP_ALL_ACCESS = FILE_MAP{
-    .COPY = 1,
-    .WRITE = 1,
-    .READ = 1,
-    ._3 = 1,
-    ._4 = 1,
-    ._16 = 1,
-    ._17 = 1,
-    ._18 = 1,
-    ._19 = 1,
-};
+pub const FILE_MAP_ALL_ACCESS = FILE_MAP{ .COPY = 1, .WRITE = 1, .READ = 1, ._3 = 1, ._4 = 1, ._16 = 1, ._17 = 1, ._18 = 1, ._19 = 1 };
 
 pub const FILE_MAP_EXECUTE = FILE_MAP{ .EXECUTE = 1 };
 pub const FILE_MAP_COPY = FILE_MAP{ .COPY = 1 };
@@ -77,6 +65,38 @@ pub const FILE_MAP_LARGE_PAGES = FILE_MAP{ .LARGE_PAGES = 1 };
 pub const SYNCHRONIZE: DWORD = 0x00100000;
 
 pub const COLOR_WINDOW = SYS_COLOR_INDEX.WINDOW;
+
+pub const S_OK: HRESULT = 0x00000000;
+pub const E_ABORT: HRESULT = 0x80004004;
+pub const E_ACCESSDENIED: HRESULT = 0x80070005;
+pub const E_FAIL: HRESULT = 0x80004005;
+pub const E_HANDLE: HRESULT = 0x80070006;
+pub const E_INVALIDARG: HRESULT = 0x80070057;
+pub const E_NOINTERFACE: HRESULT = 0x80004002;
+pub const E_NOTIMPL: HRESULT = 0x80004001;
+pub const E_OUTOFMEMORY: HRESULT = 0x8007000E;
+pub const E_POINTER: HRESULT = 0x80004003;
+pub const E_UNEXPECTED: HRESULT = 0x8000FFFF;
+
+pub const IDC_ARROW = std.zig.c_translation.cast(LPCWSTR, 32512);
+pub const IDC_IBEAM = std.zig.c_translation.cast(LPCWSTR, 32513);
+pub const IDC_WAIT = std.zig.c_translation.cast(LPCWSTR, 32514);
+pub const IDC_CROSS = std.zig.c_translation.cast(LPCWSTR, 32515);
+pub const IDC_UPARROW = std.zig.c_translation.cast(LPCWSTR, 32516);
+pub const IDC_SIZEWSE = std.zig.c_translation.cast(LPCWSTR, 32642);
+pub const IDC_SIZEESW = std.zig.c_translation.cast(LPCWSTR, 32643);
+pub const IDC_SIZEWE = std.zig.c_translation.cast(LPCWSTR, 32644);
+pub const IDC_SIZES = std.zig.c_translation.cast(LPCWSTR, 32645);
+pub const IDC_SIZEALL = std.zig.c_translation.cast(LPCWSTR, 32646);
+pub const IDC_NO = std.zig.c_translation.cast(LPCWSTR, 32648);
+pub const IDC_HAND = std.zig.c_translation.cast(LPCWSTR, 32649);
+pub const IDC_APPSTARTING = std.zig.c_translation.cast(LPCWSTR, 32650);
+pub const IDC_HELP = std.zig.c_translation.cast(LPCWSTR, 32650);
+pub const IDC_PIN = std.zig.c_translation.cast(LPCWSTR, 32671);
+pub const IDC_PERSON = std.zig.c_translation.cast(LPCWSTR, 32762);
+
+pub const DWM_BB_ENABLE: u32 = 1;
+pub const DWM_BB_BLURREGION: u32 = 2;
 
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
@@ -101,14 +121,16 @@ pub extern "user32" fn PostQuitMessage(nExitCode: i32) callconv(.C) void;
 pub extern "user32" fn GetDC(hHwnd: ?HWND) callconv(.C) ?HDC;
 pub extern "user32" fn ReleaseDC(hWnd: ?HWND, hDC: ?HDC) callconv(.C) i32;
 pub extern "user32" fn GetSystemMetrics(nIndex: SYSTEM_METRICS_INDEX) callconv(.C) i32;
+pub extern "user32" fn LoadCursorW(hInstance: ?HINSTANCE, lpCursorName: LPCWSTR) callconv(.C) ?HCURSOR;
+pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
+pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
+pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;
 pub extern "gdi32" fn ChoosePixelFormat(hdc: ?HDC, ppfd: ?*const PIXELFORMATDESCRIPTOR) callconv(.C) i32;
 pub extern "gdi32" fn SetPixelFormat(hdc: ?HDC, format: i32, ppfd: ?*const PIXELFORMATDESCRIPTOR) callconv(.C) BOOL;
 pub extern "gdi32" fn DescribePixelFormat(hdc: ?HDC, iPixelFormat: i32, nBytes: u32, ppfd: ?*PIXELFORMATDESCRIPTOR) callconv(.C) i32;
 pub extern "gdi32" fn SwapBuffers(param0: ?HDC) callconv(.C) BOOL;
-pub extern "opengl32" fn wglCreateContext(param0: ?HDC) callconv(.C) ?HGLRC;
-pub extern "opengl32" fn wglDeleteContext(param0: ?HGLRC) callconv(.C) BOOL;
-pub extern "opengl32" fn wglMakeCurrent(param0: ?HDC, param1: ?HGLRC) callconv(.C) BOOL;
-pub extern "opengl32" fn wglGetProcAddress(param0: ?[*:0]const u8) callconv(.C) ?PROC;
+pub extern "gdi32" fn CreateRectRgn(x1: c_int, y1: c_int, x2: c_int, y2: c_int) callconv(.C) HRGN;
+pub extern "gdi32" fn DeleteObject(ho: HGDIOBJ) callconv(.C) BOOL;
 
 pub fn report_error() ZOverlay_Error!void {
     const err: std.os.windows.Win32Error = @enumFromInt(GetLastError());
@@ -126,6 +148,13 @@ pub fn report_error() ZOverlay_Error!void {
 inline fn MAKELANGID(p: c_ushort, s: c_ushort) LANGID {
     return (s << 10) | p;
 }
+
+pub const DWM_BLURBEHIND = extern struct {
+    dwFlags: u32 align(1) = zeroinit(u32),
+    fEnable: BOOL align(1) = zeroinit(BOOL),
+    hRgnBlur: ?HRGN align(1) = zeroinit(?HRGN),
+    fTransitionOnMaximized: BOOL align(1) = zeroinit(BOOL),
+};
 
 pub const MSG = extern struct {
     hwnd: ?HWND,
@@ -638,6 +667,235 @@ pub const SYS_COLOR_INDEX = enum(u32) {
     WINDOW = 5,
     WINDOWFRAME = 6,
     WINDOWTEXT = 8,
+};
+
+pub const WM = enum(u32) {
+    NULL = 0,
+    CREATE = 1,
+    DESTROY = 2,
+    MOVE = 3,
+    SIZE = 5,
+    ACTIVATE = 6,
+    SETFOCUS = 7,
+    KILLFOCUS = 8,
+    ENABLE = 10,
+    SETREDRAW = 11,
+    SETTEXT = 12,
+    GETTEXT = 13,
+    GETTEXTLENGTH = 14,
+    PAINT = 15,
+    CLOSE = 16,
+    QUERYENDSESSION = 17,
+    QUIT = 18,
+    QUERYOPEN = 19,
+    ERASEBKGND = 20,
+    SYSCOLORCHANGE = 21,
+    ENDSESSION = 22,
+    SYSTEMERROR = 23,
+    SHOWWINDOW = 24,
+    CTLCOLOR = 25,
+    WININICHANGE = 26,
+    // SETTINGCHANGE = 26,
+    DEVMODECHANGE = 27,
+    ACTIVATEAPP = 28,
+    FONTCHANGE = 29,
+    TIMECHANGE = 30,
+    CANCELMODE = 31,
+    SETCURSOR = 32,
+    MOUSEACTIVATE = 33,
+    CHILDACTIVATE = 34,
+    QUEUESYNC = 35,
+    GETMINMAXINFO = 36,
+    PAINTICON = 38,
+    ICONERASEBKGND = 39,
+    NEXTDLGCTL = 40,
+    SPOOLERSTATUS = 42,
+    DRAWITEM = 43,
+    MEASUREITEM = 44,
+    DELETEITEM = 45,
+    VKEYTOITEM = 46,
+    CHARTOITEM = 47,
+
+    SETFONT = 48,
+    GETFONT = 49,
+    SETHOTKEY = 50,
+    GETHOTKEY = 51,
+    QUERYDRAGICON = 55,
+    COMPAREITEM = 57,
+    COMPACTING = 65,
+    WINDOWPOSCHANGING = 70,
+    WINDOWPOSCHANGED = 71,
+    POWER = 72,
+    COPYDATA = 74,
+    CANCELJOURNAL = 75,
+    NOTIFY = 78,
+    INPUTLANGCHANGEREQUEST = 80,
+    INPUTLANGCHANGE = 81,
+    TCARD = 82,
+    HELP = 83,
+    USERCHANGED = 84,
+    NOTIFYFORMAT = 85,
+    CONTEXTMENU = 123,
+    STYLECHANGING = 124,
+    STYLECHANGED = 125,
+    DISPLAYCHANGE = 126,
+    GETICON = 127,
+    SETICON = 128,
+
+    NCCREATE = 129,
+    NCDESTROY = 130,
+    NCCALCSIZE = 131,
+    NCHITTEST = 132,
+    NCPAINT = 133,
+    NCACTIVATE = 134,
+    GETDLGCODE = 135,
+    NCMOUSEMOVE = 160,
+    NCLBUTTONDOWN = 161,
+    NCLBUTTONUP = 162,
+    NCLBUTTONDBLCLK = 163,
+    NCRBUTTONDOWN = 164,
+    NCRBUTTONUP = 165,
+    NCRBUTTONDBLCLK = 166,
+    NCMBUTTONDOWN = 167,
+    NCMBUTTONUP = 168,
+    NCMBUTTONDBLCLK = 169,
+
+    // KEYFIRST = 256,
+    KEYDOWN = 256,
+    KEYUP = 257,
+    CHAR = 258,
+    DEADCHAR = 259,
+    SYSKEYDOWN = 260,
+    SYSKEYUP = 261,
+    SYSCHAR = 262,
+    SYSDEADCHAR = 263,
+    KEYLAST = 264,
+
+    IME_STARTCOMPOSITION = 269,
+    IME_ENDCOMPOSITION = 270,
+    IME_COMPOSITION = 271,
+    // IME_KEYLAST = 271,
+
+    INITDIALOG = 272,
+    COMMAND = 273,
+    SYSCOMMAND = 274,
+    TIMER = 275,
+    HSCROLL = 276,
+    VSCROLL = 277,
+    INITMENU = 278,
+    INITMENUPOPUP = 279,
+    MENUSELECT = 287,
+    MENUCHAR = 288,
+    ENTERIDLE = 289,
+
+    CTLCOLORMSGBOX = 306,
+    CTLCOLOREDIT = 307,
+    CTLCOLORLISTBOX = 308,
+    CTLCOLORBTN = 309,
+    CTLCOLORDLG = 310,
+    CTLCOLORSCROLLBAR = 311,
+    CTLCOLORSTATIC = 312,
+
+    // MOUSEFIRST = 512,
+    MOUSEMOVE = 512,
+    LBUTTONDOWN = 513,
+    LBUTTONUP = 514,
+    LBUTTONDBLCLK = 515,
+    RBUTTONDOWN = 516,
+    RBUTTONUP = 517,
+    RBUTTONDBLCLK = 518,
+    MBUTTONDOWN = 519,
+    MBUTTONUP = 520,
+    MBUTTONDBLCLK = 521,
+    MOUSEWHEEL = 522,
+    MOUSEHWHEEL = 526,
+
+    PARENTNOTIFY = 528,
+    ENTERMENULOOP = 529,
+    EXITMENULOOP = 530,
+    NEXTMENU = 531,
+    SIZING = 532,
+    CAPTURECHANGED = 533,
+    MOVING = 534,
+    POWERBROADCAST = 536,
+    DEVICECHANGE = 537,
+
+    MDICREATE = 544,
+    MDIDESTROY = 545,
+    MDIACTIVATE = 546,
+    MDIRESTORE = 547,
+    MDINEXT = 548,
+    MDIMAXIMIZE = 549,
+    MDITILE = 550,
+    MDICASCADE = 551,
+    MDIICONARRANGE = 552,
+    MDIGETACTIVE = 553,
+    MDISETMENU = 560,
+    ENTERSIZEMOVE = 561,
+    EXITSIZEMOVE = 562,
+    DROPFILES = 563,
+    MDIREFRESHMENU = 564,
+
+    IME_SETCONTEXT = 641,
+    IME_NOTIFY = 642,
+    IME_CONTROL = 643,
+    IME_COMPOSITIONFULL = 644,
+    IME_SELECT = 645,
+    IME_CHAR = 646,
+    IME_KEYDOWN = 656,
+    IME_KEYUP = 657,
+
+    MOUSEHOVER = 673,
+    NCMOUSELEAVE = 674,
+    MOUSELEAVE = 675,
+
+    CUT = 768,
+    COPY = 769,
+    PASTE = 770,
+    CLEAR = 771,
+    UNDO = 772,
+
+    RENDERFORMAT = 773,
+    RENDERALLFORMATS = 774,
+    DESTROYCLIPBOARD = 775,
+    DRAWCLIPBOARD = 776,
+    PAINTCLIPBOARD = 777,
+    VSCROLLCLIPBOARD = 778,
+    SIZECLIPBOARD = 779,
+    ASKCBFORMATNAME = 780,
+    CHANGECBCHAIN = 781,
+    HSCROLLCLIPBOARD = 782,
+    QUERYNEWPALETTE = 783,
+    PALETTEISCHANGING = 784,
+    PALETTECHANGED = 785,
+
+    HOTKEY = 786,
+    PRINT = 791,
+    PRINTCLIENT = 792,
+
+    DWMCOMPOSITIONCHANGED = 798,
+    DWMCOLORIZATIONCOLORCHANGED = 800,
+
+    HANDHELDFIRST = 856,
+    HANDHELDLAST = 863,
+    PENWINFIRST = 896,
+    PENWINLAST = 911,
+    COALESCE_FIRST = 912,
+    COALESCE_LAST = 927,
+    // DDE_FIRST = 992,
+    DDE_INITIATE = 992,
+    DDE_TERMINATE = 993,
+    DDE_ADVISE = 994,
+    DDE_UNADVISE = 995,
+    DDE_ACK = 996,
+    DDE_DATA = 997,
+    DDE_REQUEST = 998,
+    DDE_POKE = 999,
+    DDE_EXECUTE = 1000,
+    // DDE_LAST = 1000,
+
+    USER = 1024,
+    APP = 32768,
 };
 
 pub const VIRTUAL_KEY = enum(u16) {
