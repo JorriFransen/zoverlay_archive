@@ -21,11 +21,13 @@ pub const BOOL = i32;
 pub const LONG_PTR = i64;
 pub const COLORREF = DWORD;
 pub const BYTE = u8;
+pub const LONG = c_long;
 
 pub const LANGID = u16;
 
 pub const LPCSTR = [*:0]const CHAR;
 pub const PWSTR = [*:0]WCHAR;
+pub const PCWSTR = [*:0]const WCHAR;
 pub const LPCWSTR = [*:0]const WCHAR;
 
 pub const HMODULE = *opaque {};
@@ -151,6 +153,8 @@ pub extern "user32" fn LoadCursorW(hInstance: ?HINSTANCE, lpCursorName: LPCWSTR)
 pub extern "user32" fn GetWindowLongPtrW(hWnd: HWND, nIndex: c_int) callconv(.C) LONG_PTR;
 pub extern "user32" fn SetWindowLongPtrW(hWnd: HWND, nIndex: c_int, dwNewLong: LONG_PTR) callconv(.C) LONG_PTR;
 pub extern "user32" fn SetLayeredWindowAttributes(hWnd: HWND, crKey: COLORREF, bAlpha: BYTE, dwFlags: DWORD) callconv(.C) BOOL;
+pub extern "user32" fn LoadIconW(hInstance: ?HINSTANCE, lpIconName: LPCWSTR) callconv(.C) HICON;
+pub extern "user32" fn ValidateRect(hWnd: HWND, lpRect: ?*const RECT) callconv(.C) BOOL;
 pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;
@@ -161,6 +165,7 @@ pub extern "gdi32" fn SwapBuffers(param0: ?HDC) callconv(.C) BOOL;
 pub extern "gdi32" fn CreateRectRgn(x1: c_int, y1: c_int, x2: c_int, y2: c_int) callconv(.C) HRGN;
 pub extern "gdi32" fn DeleteObject(ho: HGDIOBJ) callconv(.C) BOOL;
 pub extern "shell32" fn Shell_NotifyIconW(dwMessage: DWORD, lpData: *const NOTIFYICONDATAW) callconv(.C) BOOL;
+pub extern "comctl32" fn LoadIconMetric(hinst: ?HINSTANCE, pszName: PCWSTR, lims: c_int, phico: *HICON) callconv(.C) HRESULT;
 
 pub fn report_error() ZOverlay_Error!void {
     const err: std.os.windows.Win32Error = @enumFromInt(GetLastError());
@@ -178,6 +183,13 @@ pub fn report_error() ZOverlay_Error!void {
 inline fn MAKELANGID(p: c_ushort, s: c_ushort) LANGID {
     return (s << 10) | p;
 }
+
+pub const RECT = extern struct {
+    left: LONG,
+    top: LONG,
+    right: LONG,
+    bottom: LONG,
+};
 
 pub const DWM_BLURBEHIND = extern struct {
     dwFlags: u32 align(1) = zeroinit(u32),

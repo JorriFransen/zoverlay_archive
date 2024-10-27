@@ -40,7 +40,8 @@ pub fn build(b: *std.Build) void {
 
     exe.mingw_unicode_entry_point = true;
     exe.linkSystemLibrary("gdi32");
-    exe.linkSystemLibrary("Opengl32");
+    exe.linkSystemLibrary("comctl32");
+    exe.linkSystemLibrary("opengl32");
 
     const gl_bindings = @import("zigglgen").generateBindingsModule(b, .{
         .api = .gl,

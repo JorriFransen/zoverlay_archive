@@ -147,25 +147,39 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     const glsl_version_str = gl.getString(gl.SHADING_LANGUAGE_VERSION).?;
     std.log.info("GLSL_VERSION: {s}", .{glsl_version_str});
 
-    var nim = win.NOTIFYICONDATAW{
-        .hWnd = window_handle,
-        .uFlags = win.NIF_ICON | win.NIF_TIP | win.NIF_MESSAGE | win.NIF_SHOWTIP,
-        .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
-    };
-    _ = win.Shell_NotifyIconW(win.NIM_ADD, &nim);
-
-    nim.DUMMYUNIONNAME.uVersion = win.NOTIFYICON_VERSION_4;
-    const icon_result = win.Shell_NotifyIconW(win.NIM_SETVERSION, &nim);
-    std.debug.assert(icon_result != 0);
+    // var nim = win.NOTIFYICONDATAW{
+    //     .hWnd = window_handle,
+    //     .uFlags = win.NIF_ICON | win.NIF_TIP | win.NIF_MESSAGE | win.NIF_SHOWTIP,
+    //     .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
+    // };
+    //
+    // // const lim_small = win.GetSystemMetrics(.CXSMICON);
+    // std.log.debug("before ico load", .{});
+    // // _ = win.LoadIconMetric(null, W("IDI_APPLICATION"), lim_small, &nim.hIcon.?);
+    // nim.hIcon = win.LoadIconW(null, W("IDI_APPLICATION"));
+    // std.log.debug("after ico load", .{});
+    // _ = win.Shell_NotifyIconW(win.NIM_ADD, &nim);
+    //
+    // nim.DUMMYUNIONNAME.uVersion = win.NOTIFYICON_VERSION_4;
+    // const icon_result = win.Shell_NotifyIconW(win.NIM_SETVERSION, &nim);
+    // std.debug.assert(icon_result != 0);
 
     var msg: win.MSG = undefined;
-    while (win.PeekMessageW(&msg, null, 0, 0, .{ .REMOVE = 1 }) != 0) {
-        _ = win.TranslateMessage(&msg);
-        _ = win.DispatchMessageW(&msg);
+
+    _ = win.ValidateRect(window_handle, null);
+
+    running: while (true) {
+        while (win.PeekMessageW(&msg, null, 0, 0, .{ .REMOVE = 1 }) == win.TRUE) {
+            _ = win.TranslateMessage(&msg);
+            _ = win.DispatchMessageW(&msg);
+
+            if (msg.message == win.WM_QUIT) {
+                break :running;
+            }
+        }
 
         irsdk.update();
-
-        try draw(dc);
+        try draw(window_handle);
     }
 }
 
@@ -220,16 +234,6 @@ fn init_gl_extensions(instance: win.HINSTANCE, gl_lib: win.HMODULE) !void {
 }
 
 fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARAM) callconv(.C) isize {
-    // if (uMsg >= 0xC000 and uMsg <= 0xFFFF) return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
-
-    // const wm = std.meta.intToEnum(win.WM, uMsg) catch {
-    //     std.log.err("Unhandled window message: {}", .{uMsg});
-    //     @panic("Unandled window message...");
-    //     // return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
-    // };
-
-    // std.log.debug("Received wm: {}", .{wm});
-
     switch (uMsg) {
         win.WM_SIZE => {
             const new_size: packed struct { height: win.WORD, width: win.WORD, pad: win.DWORD } = @bitCast(lParam);
@@ -241,7 +245,8 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
         },
 
         win.WM_PAINT => {
-            return 1;
+            // std.log.debug("Paint!", .{});
+            return 0;
         },
 
         win.WM_KEYDOWN => {
@@ -279,9 +284,12 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
     }
 }
 
-pub fn draw(dc: win.HDC) !void {
+pub fn draw(hwnd: win.HWND) !void {
     gl.clearColor(0.0, 0.0, 0.0, 0.5);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    const dc = win.GetDC(hwnd);
+    defer _ = win.ReleaseDC(hwnd, dc);
 
     _ = win.SwapBuffers(dc);
 
