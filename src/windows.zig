@@ -15,6 +15,9 @@ pub const WCHAR = u16;
 pub const INT = c_int;
 pub const SIZE_T = usize;
 pub const BOOL = i32;
+pub const LONG_PTR = i64;
+pub const COLORREF = DWORD;
+pub const BYTE = u8;
 
 pub const LANGID = u16;
 
@@ -98,6 +101,9 @@ pub const IDC_PERSON = std.zig.c_translation.cast(LPCWSTR, 32762);
 pub const DWM_BB_ENABLE: u32 = 1;
 pub const DWM_BB_BLURREGION: u32 = 2;
 
+pub const GWL_EXSTYLE: c_int = -20;
+pub const HTNOWHERE = 0;
+
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
 pub extern "kernel32" fn FreeLibrary(hLibModule: ?HMODULE) callconv(.C) BOOL;
@@ -122,6 +128,9 @@ pub extern "user32" fn GetDC(hHwnd: ?HWND) callconv(.C) ?HDC;
 pub extern "user32" fn ReleaseDC(hWnd: ?HWND, hDC: ?HDC) callconv(.C) i32;
 pub extern "user32" fn GetSystemMetrics(nIndex: SYSTEM_METRICS_INDEX) callconv(.C) i32;
 pub extern "user32" fn LoadCursorW(hInstance: ?HINSTANCE, lpCursorName: LPCWSTR) callconv(.C) ?HCURSOR;
+pub extern "user32" fn GetWindowLongPtrW(hWnd: HWND, nIndex: c_int) callconv(.C) LONG_PTR;
+pub extern "user32" fn SetWindowLongPtrW(hWnd: HWND, nIndex: c_int, dwNewLong: LONG_PTR) callconv(.C) LONG_PTR;
+pub extern "user32" fn SetLayeredWindowAttributes(hWnd: HWND, crKey: COLORREF, bAlpha: BYTE, dwFlags: DWORD) callconv(.C) BOOL;
 pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;
@@ -749,6 +758,14 @@ pub const WM = enum(u32) {
     NCPAINT = 133,
     NCACTIVATE = 134,
     GETDLGCODE = 135,
+
+    UAHDESTROYWINDOW = 144,
+    UAHDRAWMENU = 145,
+    UAHDRAWMENUITEM = 146,
+    UAHINITMENU = 147,
+    UAHMEASUREMENUITEM = 148,
+    UAHNCPAINTMENUPOPUP = 149,
+
     NCMOUSEMOVE = 160,
     NCLBUTTONDOWN = 161,
     NCLBUTTONUP = 162,
@@ -874,6 +891,7 @@ pub const WM = enum(u32) {
     PRINTCLIENT = 792,
 
     DWMCOMPOSITIONCHANGED = 798,
+    DWMNCRENDERINGCHANGED = 799,
     DWMCOLORIZATIONCOLORCHANGED = 800,
 
     HANDHELDFIRST = 856,

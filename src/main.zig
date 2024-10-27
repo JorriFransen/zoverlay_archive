@@ -76,8 +76,8 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     const screen_width = @divTrunc(win.GetSystemMetrics(.CXSCREEN), 2);
     const screen_height = @divTrunc(win.GetSystemMetrics(.CYSCREEN), 2);
 
-    const ex_style = win.WINDOW_EX_STYLE{ .APPWINDOW = 1, .TOPMOST = 1 };
-    const style = win.WINDOW_STYLE{ .CLIPSIBLINGS = 1, .CLIPCHILDREN = 1, .POPUP = 1 };
+    const ex_style = win.WINDOW_EX_STYLE{ .TOPMOST = 1, .LAYERED = 1, .TRANSPARENT = 1 };
+    const style = win.WINDOW_STYLE{ .POPUP = 1 };
 
     var window_handle: win.HWND = undefined;
 
@@ -87,12 +87,12 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         try win.report_error();
     }
 
+    _ = win.SetLayeredWindowAttributes(window_handle, 0, 0, 0);
+
     try update_window_transparency(window_handle);
 
     _ = win.ShowWindow(window_handle, @bitCast(cmd_show));
     _ = win.ShowWindow(window_handle, .{ .SHOWNORMAL = 1 });
-
-    // _ = win.SetWindowPos(window_handle, win.HWND_TOPMOST, 0, 0, 0, 0, .{ .NOMOVE = 1, .NOSIZE = 1 });
 
     const dc = win.GetDC(window_handle).?;
 
@@ -216,6 +216,8 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
         // return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
     };
 
+    // std.log.debug("Received wm: {}", .{wm});
+
     switch (wm) {
         .SIZE => {
             const new_size: packed struct { height: win.WORD, width: win.WORD, pad: win.DWORD } = @bitCast(lParam);
@@ -250,6 +252,10 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
             return 0;
         },
 
+        .NCHITTEST => {
+            return win.HTNOWHERE;
+        },
+
         else => {
             return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
         },
@@ -257,7 +263,7 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
 }
 
 pub fn draw(dc: win.HDC) !void {
-    gl.clearColor(0.5, 0.5, 0.5, 0.5);
+    gl.clearColor(0.0, 0.0, 0.0, 0.5);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     _ = win.SwapBuffers(dc);
