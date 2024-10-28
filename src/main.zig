@@ -61,6 +61,14 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     try init_gl_extensions(instance, gl_lib);
 
+    var window_icon: win.HICON = undefined;
+    if (win.LoadImageW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON), win.IMAGE_ICON, 0, 0, win.LR_DEFAULTSIZE)) |ihandle| {
+        window_icon = @ptrCast(ihandle);
+    } else {
+        std.log.err("Failed to load icon", .{});
+        return error.Win32_Error;
+    }
+
     const window_class = win.WNDCLASSEXW{
         .style = .{ .HREDRAW = 1, .VREDRAW = 1, .OWNDC = 1 },
         .lpfnWndProc = window_proc,
@@ -68,6 +76,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         .hbrBackground = @ptrFromInt(0),
         .lpszClassName = W("IRZOVWC"),
         .hCursor = win.LoadCursorW(null, win.IDC_ARROW),
+        .hIcon = window_icon,
     };
 
     if (win.RegisterClassExW(&window_class) == 0) {
@@ -149,13 +158,13 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     var nim = win.NOTIFYICONDATAW{
         .hWnd = window_handle,
-        .uFlags = win.NIF_ICON | win.NIF_TIP | win.NIF_MESSAGE | win.NIF_SHOWTIP,
+        .uFlags = win.NIF_ICON | win.NIF_MESSAGE | win.NIF_TIP | win.NIF_SHOWTIP,
         .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
-        .uID = 42,
+        .hIcon = window_icon,
     };
 
-    nim.hIcon = win.LoadIconW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON));
-    std.debug.assert(nim.hIcon != null);
+    _ = win.LoadStringW(instance, win.IDS_TRAY_TIP, @ptrCast(&nim.szTip), nim.szTip.len);
+
     _ = win.Shell_NotifyIconW(win.NIM_ADD, &nim);
 
     nim.DUMMYUNIONNAME.uVersion = win.NOTIFYICON_VERSION_4;
@@ -165,8 +174,6 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     defer _ = win.Shell_NotifyIconW(win.NIM_DELETE, &nim);
 
     var msg: win.MSG = undefined;
-
-    _ = win.ValidateRect(window_handle, null);
 
     running: while (true) {
         while (win.PeekMessageW(&msg, null, 0, 0, .{ .REMOVE = 1 }) == win.TRUE) {
@@ -245,7 +252,7 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
         },
 
         win.WM_PAINT => {
-            // std.log.debug("Paint!", .{});
+            _ = win.ValidateRect(hwnd, null);
             return 0;
         },
 

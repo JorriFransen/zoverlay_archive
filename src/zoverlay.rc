@@ -1,3 +1,9 @@
 #include "resource.h"
 
 IDI_TRAY_ICON    ICON    "../res/tach.ico"
+
+
+STRINGTABLE
+BEGIN
+    IDS_TRAY_TIP    "ZOverlay"
+END

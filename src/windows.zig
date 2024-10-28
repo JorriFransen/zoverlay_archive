@@ -33,6 +33,7 @@ pub const LANGID = u16;
 pub const LPCSTR = [*:0]const CHAR;
 pub const PWSTR = [*:0]WCHAR;
 pub const PCWSTR = [*:0]const WCHAR;
+pub const LPWSTR = [*:0]WCHAR;
 pub const LPCWSTR = [*:0]const WCHAR;
 const ResourceNamePtrW = [*:0]align(1) const WCHAR;
 
@@ -140,6 +141,20 @@ pub const IDI_INFORMATION = 32516;
 pub const IDI_WINLOGO = 32517;
 pub const IDI_SHIELD = 32518;
 
+pub const IMAGE_BITMAP: u32 = 0;
+pub const IMAGE_CURSOR: u32 = 2;
+pub const IMAGE_ICON: u32 = 1;
+
+pub const LR_CREATEDIBSECTION: UINT = 0x00002000;
+pub const LR_DEFAULTCOLOR: UINT = 0x00000000;
+pub const LR_DEFAULTSIZE: UINT = 0x00000040;
+pub const LR_LOADFROMFILE: UINT = 0x00000010;
+pub const LR_LOADMAP3DCOLORS: UINT = 0x00001000;
+pub const LR_LOADTRANSPARENT: UINT = 0x00000020;
+pub const LR_MONOCHROME: UINT = 0x00000001;
+pub const LR_SHARED: UINT = 0x00008000;
+pub const LR_VGACOLOR: UINT = 0x00000080;
+
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
 pub extern "kernel32" fn FreeLibrary(hLibModule: ?HMODULE) callconv(.C) BOOL;
@@ -168,7 +183,9 @@ pub extern "user32" fn GetWindowLongPtrW(hWnd: HWND, nIndex: c_int) callconv(.C)
 pub extern "user32" fn SetWindowLongPtrW(hWnd: HWND, nIndex: c_int, dwNewLong: LONG_PTR) callconv(.C) LONG_PTR;
 pub extern "user32" fn SetLayeredWindowAttributes(hWnd: HWND, crKey: COLORREF, bAlpha: BYTE, dwFlags: DWORD) callconv(.C) BOOL;
 pub extern "user32" fn LoadIconW(hInstance: ?HINSTANCE, lpIconName: ResourceNamePtrW) callconv(.C) HICON;
-pub extern "user32" fn ValidateRect(hWnd: HWND, lpRect: ?*const RECT) callconv(.C) BOOL;
+pub extern "user32" fn LoadImageW(hInst: ?HINSTANCE, name: ResourceNamePtrW, @"type": UINT, cx: c_int, cy: c_int, fuLoad: UINT) callconv(.C) ?HANDLE;
+pub extern "user32" fn ValidateRect(hWnd: ?HWND, lpRect: ?*const RECT) callconv(.C) BOOL;
+pub extern "user32" fn LoadStringW(hInstance: HINSTANCE, uID: UINT, lpBuffer: LPWSTR, cchBufferMax: c_int) callconv(.C) c_int;
 pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;
