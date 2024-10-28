@@ -1,10 +1,14 @@
 const std = @import("std");
 const zeroinit = std.mem.zeroes;
 
-const win_c = @cImport(@cInclude("windows.h"));
+const win_c = @cImport({
+    @cInclude("windows.h");
+    @cInclude("commctrl.h");
+});
 
 pub usingnamespace @import("windows/messages.zig");
 pub usingnamespace @import("windows/keys.zig");
+pub usingnamespace @cImport(@cInclude("resource.h"));
 
 pub const ZOverlay_Error = error{
     Win32_Error,
@@ -30,6 +34,7 @@ pub const LPCSTR = [*:0]const CHAR;
 pub const PWSTR = [*:0]WCHAR;
 pub const PCWSTR = [*:0]const WCHAR;
 pub const LPCWSTR = [*:0]const WCHAR;
+const ResourceNamePtrW = [*:0]align(1) const WCHAR;
 
 pub const HMODULE = *opaque {};
 pub const HANDLE = *opaque {};
@@ -127,6 +132,14 @@ pub const NIF_SHOWTIP: UINT = 0x080;
 
 pub const NOTIFYICON_VERSION_4 = 4;
 
+pub const IDI_APPLICATION = 32512;
+pub const IDI_ERROR = 32513;
+pub const IDI_QUESTION = 32514;
+pub const IDI_WARNING = 32515;
+pub const IDI_INFORMATION = 32516;
+pub const IDI_WINLOGO = 32517;
+pub const IDI_SHIELD = 32518;
+
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
 pub extern "kernel32" fn FreeLibrary(hLibModule: ?HMODULE) callconv(.C) BOOL;
@@ -154,7 +167,7 @@ pub extern "user32" fn LoadCursorW(hInstance: ?HINSTANCE, lpCursorName: LPCWSTR)
 pub extern "user32" fn GetWindowLongPtrW(hWnd: HWND, nIndex: c_int) callconv(.C) LONG_PTR;
 pub extern "user32" fn SetWindowLongPtrW(hWnd: HWND, nIndex: c_int, dwNewLong: LONG_PTR) callconv(.C) LONG_PTR;
 pub extern "user32" fn SetLayeredWindowAttributes(hWnd: HWND, crKey: COLORREF, bAlpha: BYTE, dwFlags: DWORD) callconv(.C) BOOL;
-pub extern "user32" fn LoadIconW(hInstance: ?HINSTANCE, lpIconName: LPCWSTR) callconv(.C) HICON;
+pub extern "user32" fn LoadIconW(hInstance: ?HINSTANCE, lpIconName: ResourceNamePtrW) callconv(.C) HICON;
 pub extern "user32" fn ValidateRect(hWnd: HWND, lpRect: ?*const RECT) callconv(.C) BOOL;
 pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
@@ -166,7 +179,11 @@ pub extern "gdi32" fn SwapBuffers(param0: ?HDC) callconv(.C) BOOL;
 pub extern "gdi32" fn CreateRectRgn(x1: c_int, y1: c_int, x2: c_int, y2: c_int) callconv(.C) HRGN;
 pub extern "gdi32" fn DeleteObject(ho: HGDIOBJ) callconv(.C) BOOL;
 pub extern "shell32" fn Shell_NotifyIconW(dwMessage: DWORD, lpData: *const NOTIFYICONDATAW) callconv(.C) BOOL;
-pub extern "comctl32" fn LoadIconMetric(hinst: ?HINSTANCE, pszName: PCWSTR, lims: c_int, phico: *HICON) callconv(.C) HRESULT;
+
+// These functions need a specific version of comctl32, specified with linker flags. I can't figure out how to accomplish this with zig...
+// #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
+// pub extern "comctl32" fn LoadIconMetric(hinst: ?HINSTANCE, pszName: PCWSTR, lims: c_int, phico: *HICON) callconv(.C) HRESULT;
+// pub extern "comctl32" fn LoadIconWithScaleDown(hinst: ?HINSTANCE, pszName: PCWSTR, cx: c_int, cy: c_int, phico: *HICON) callconv(.C) HRESULT;
 
 pub fn report_error() ZOverlay_Error!void {
     const err: std.os.windows.Win32Error = @enumFromInt(GetLastError());
@@ -185,6 +202,9 @@ inline fn MAKELANGID(p: c_ushort, s: c_ushort) LANGID {
     return (s << 10) | p;
 }
 
+pub inline fn MAKEINTRESOURCEW(id: u16) ResourceNamePtrW {
+    return @ptrFromInt(@as(usize, id));
+}
 pub const RECT = extern struct {
     left: LONG,
     top: LONG,

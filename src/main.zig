@@ -147,22 +147,22 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     const glsl_version_str = gl.getString(gl.SHADING_LANGUAGE_VERSION).?;
     std.log.info("GLSL_VERSION: {s}", .{glsl_version_str});
 
-    // var nim = win.NOTIFYICONDATAW{
-    //     .hWnd = window_handle,
-    //     .uFlags = win.NIF_ICON | win.NIF_TIP | win.NIF_MESSAGE | win.NIF_SHOWTIP,
-    //     .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
-    // };
-    //
-    // // const lim_small = win.GetSystemMetrics(.CXSMICON);
-    // std.log.debug("before ico load", .{});
-    // // _ = win.LoadIconMetric(null, W("IDI_APPLICATION"), lim_small, &nim.hIcon.?);
-    // nim.hIcon = win.LoadIconW(null, W("IDI_APPLICATION"));
-    // std.log.debug("after ico load", .{});
-    // _ = win.Shell_NotifyIconW(win.NIM_ADD, &nim);
-    //
-    // nim.DUMMYUNIONNAME.uVersion = win.NOTIFYICON_VERSION_4;
-    // const icon_result = win.Shell_NotifyIconW(win.NIM_SETVERSION, &nim);
-    // std.debug.assert(icon_result != 0);
+    var nim = win.NOTIFYICONDATAW{
+        .hWnd = window_handle,
+        .uFlags = win.NIF_ICON | win.NIF_TIP | win.NIF_MESSAGE | win.NIF_SHOWTIP,
+        .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
+        .uID = 42,
+    };
+
+    nim.hIcon = win.LoadIconW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON));
+    std.debug.assert(nim.hIcon != null);
+    _ = win.Shell_NotifyIconW(win.NIM_ADD, &nim);
+
+    nim.DUMMYUNIONNAME.uVersion = win.NOTIFYICON_VERSION_4;
+    const icon_result = win.Shell_NotifyIconW(win.NIM_SETVERSION, &nim);
+    std.debug.assert(icon_result != 0);
+
+    defer _ = win.Shell_NotifyIconW(win.NIM_DELETE, &nim);
 
     var msg: win.MSG = undefined;
 
