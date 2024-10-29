@@ -1,13 +1,13 @@
 const std = @import("std");
 const zeroinit = std.mem.zeroes;
 
-const win_c = @cImport({
+pub const c = @cImport({
     @cInclude("windows.h");
     @cInclude("commctrl.h");
 });
 
-pub usingnamespace @import("windows/messages.zig");
-pub usingnamespace @import("windows/keys.zig");
+pub usingnamespace @import("messages.zig");
+pub usingnamespace @import("keys.zig");
 pub usingnamespace @cImport(@cInclude("resource.h"));
 
 pub const ZOverlay_Error = error{
@@ -196,11 +196,6 @@ pub extern "gdi32" fn SwapBuffers(param0: ?HDC) callconv(.C) BOOL;
 pub extern "gdi32" fn CreateRectRgn(x1: c_int, y1: c_int, x2: c_int, y2: c_int) callconv(.C) HRGN;
 pub extern "gdi32" fn DeleteObject(ho: HGDIOBJ) callconv(.C) BOOL;
 pub extern "shell32" fn Shell_NotifyIconW(dwMessage: DWORD, lpData: *const NOTIFYICONDATAW) callconv(.C) BOOL;
-
-// These functions need a specific version of comctl32, specified with linker flags. I can't figure out how to accomplish this with zig...
-// #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
-// pub extern "comctl32" fn LoadIconMetric(hinst: ?HINSTANCE, pszName: PCWSTR, lims: c_int, phico: *HICON) callconv(.C) HRESULT;
-// pub extern "comctl32" fn LoadIconWithScaleDown(hinst: ?HINSTANCE, pszName: PCWSTR, cx: c_int, cy: c_int, phico: *HICON) callconv(.C) HRESULT;
 
 pub fn report_error() ZOverlay_Error!void {
     const err: std.os.windows.Win32Error = @enumFromInt(GetLastError());

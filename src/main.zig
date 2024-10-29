@@ -5,7 +5,7 @@ const gll = @import("glloader.zig");
 const gl = gll.gl;
 const wgl = gll.wgl;
 
-const win = @import("windows.zig");
+const win = @import("windows/windows.zig");
 const WM_APP_NOTIFYCALLBACK = win.WM_APP + 1;
 
 const irsdk = @import("irsdk.zig");
@@ -155,6 +155,9 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     std.log.info("GL_VERSION: {s}", .{gl_version_str});
     const glsl_version_str = gl.getString(gl.SHADING_LANGUAGE_VERSION).?;
     std.log.info("GLSL_VERSION: {s}", .{glsl_version_str});
+
+    // try win.report_error();
+    win.c.SetLastError(0);
 
     var nim = win.NOTIFYICONDATAW{
         .hWnd = window_handle,

@@ -7,7 +7,7 @@ const W = std.unicode.utf8ToUtf16LeStringLiteral;
 const cgl = @cImport({
     @cInclude("GL/gl.h");
 });
-const w = @import("windows.zig");
+const w = @import("windows/windows.zig");
 
 pub const gl = struct {
     pub usingnamespace @import("gl4v1.zig");

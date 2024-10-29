@@ -35,7 +35,7 @@ pub fn build(b: *std.Build) void {
         .root_source_file = b.path("src/main.zig"),
         .target = target,
         .optimize = optimize,
-        // .link_libc = true,
+        .link_libc = true,
     });
 
     exe.subsystem = .Windows;
@@ -43,19 +43,19 @@ pub fn build(b: *std.Build) void {
     exe.mingw_unicode_entry_point = true;
 
     exe.linkSystemLibrary("gdi32");
-    exe.linkSystemLibrary("uuid");
-    exe.linkSystemLibrary("winspool");
-    exe.linkSystemLibrary("comdlg32");
-    exe.linkSystemLibrary("advapi32");
+    // exe.linkSystemLibrary("uuid");
+    // exe.linkSystemLibrary("winspool");
+    // exe.linkSystemLibrary("comdlg32");
+    // exe.linkSystemLibrary("advapi32");
     exe.linkSystemLibrary("user32");
-    exe.linkSystemLibrary("ole32");
+    // exe.linkSystemLibrary("ole32");
     exe.linkSystemLibrary("shell32");
     exe.linkSystemLibrary("comctl32");
     exe.linkSystemLibrary("opengl32");
 
-    exe.addIncludePath(.{ .cwd_relative = "src" });
+    exe.addIncludePath(.{ .cwd_relative = "src/windows/" });
     exe.addWin32ResourceFile(.{
-        .file = .{ .cwd_relative = "src/zoverlay.rc" },
+        .file = .{ .cwd_relative = "src/windows/zoverlay.rc" },
     });
 
     // This declares intent for the executable to be installed into the

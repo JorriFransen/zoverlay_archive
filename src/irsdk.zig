@@ -1,7 +1,7 @@
 const std = @import("std");
 const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
-const win = @import("windows.zig");
+const win = @import("windows/windows.zig");
 
 const SHARED_MEM_FILE_NAME = W("Local\\IRSDKMemMapFileName");
 const DATA_VALID_EVENT_NAME = W("Local\\IRSDKDataValidEvent");
