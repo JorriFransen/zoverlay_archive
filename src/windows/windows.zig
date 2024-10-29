@@ -1,10 +1,10 @@
 const std = @import("std");
 const zeroinit = std.mem.zeroes;
 
-pub const c = @cImport({
-    @cInclude("windows.h");
-    @cInclude("commctrl.h");
-});
+// pub const c = @cImport({
+//     @cInclude("windows.h");
+//     @cInclude("commctrl.h");
+// });
 
 pub usingnamespace @import("messages.zig");
 pub usingnamespace @import("keys.zig");
@@ -35,6 +35,7 @@ pub const PWSTR = [*:0]WCHAR;
 pub const PCWSTR = [*:0]const WCHAR;
 pub const LPWSTR = [*:0]WCHAR;
 pub const LPCWSTR = [*:0]const WCHAR;
+pub const LPCVOID = *const anyopaque;
 const ResourceNamePtrW = [*:0]align(1) const WCHAR;
 
 pub const HMODULE = *opaque {};
@@ -50,6 +51,7 @@ pub const HMENU = *opaque {};
 pub const HRESULT = i32;
 pub const HGDIOBJ = *opaque {};
 pub const HRGN = HGDIOBJ;
+pub const va_list = *opaque {};
 
 pub const WPARAM = usize;
 pub const LPARAM = isize;
@@ -163,8 +165,10 @@ pub extern "kernel32" fn OpenFileMappingW(dwDesiredAccess: FILE_MAP, bInheritHan
 pub extern "kernel32" fn MapViewOfFile(hFileMappingObject: ?HANDLE, dwDesiredAccess: FILE_MAP, dwFileOffsetHigh: DWORD, dwFileOffsetLow: DWORD, dwNumberOfBytesToMap: SIZE_T) callconv(.C) ?*anyopaque;
 pub extern "kernel32" fn UnmapViewOfFile(lpBaseAddress: ?*const anyopaque) callconv(.C) BOOL;
 pub extern "kernel32" fn OpenEventW(dwDesiredAccess: DWORD, bInheritHandle: BOOL, lpName: ?LPCWSTR) callconv(.C) ?HANDLE;
+pub extern "kernel32" fn FormatMessageW(dwFlags: DWORD, lpSource: ?LPCVOID, dwMessageId: DWORD, dwLanguageId: DWORD, lpBuffer: LPWSTR, nSize: DWORD, Arguments: ?*va_list) callconv(.C) DWORD;
 pub extern "user32" fn DefWindowProcW(hHwnd: ?HWND, Msg: u32, wParam: WPARAM, lParam: LPARAM) callconv(.C) LRESULT;
 pub extern "user32" fn GetLastError() callconv(.C) DWORD;
+pub extern "user32" fn SetLastError(dwErrCode: DWORD) callconv(.C) void;
 pub extern "user32" fn RegisterClassW(lpWndClass: ?*const WNDCLASSW) callconv(.C) u16;
 pub extern "user32" fn RegisterClassExW(param0: ?*const WNDCLASSEXW) callconv(.C) u16;
 pub extern "user32" fn CreateWindowExW(dwExStyle: WINDOW_EX_STYLE, lpClassName: ?LPCWSTR, lpWindowName: ?LPCWSTR, dwStyle: WINDOW_STYLE, X: i32, Y: i32, nWidth: i32, nHeight: i32, hWndParent: ?HWND, hMenu: ?HMENU, hInstance: ?HINSTANCE, lpParam: ?*anyopaque) callconv(.C) ?HWND;
@@ -186,6 +190,9 @@ pub extern "user32" fn LoadIconW(hInstance: ?HINSTANCE, lpIconName: ResourceName
 pub extern "user32" fn LoadImageW(hInst: ?HINSTANCE, name: ResourceNamePtrW, @"type": UINT, cx: c_int, cy: c_int, fuLoad: UINT) callconv(.C) ?HANDLE;
 pub extern "user32" fn ValidateRect(hWnd: ?HWND, lpRect: ?*const RECT) callconv(.C) BOOL;
 pub extern "user32" fn LoadStringW(hInstance: HINSTANCE, uID: UINT, lpBuffer: LPWSTR, cchBufferMax: c_int) callconv(.C) c_int;
+pub extern "user32" fn SetActiveWindow(hWnd: ?HWND) callconv(.C) ?HWND;
+pub extern "user32" fn SetForegroundWindow(hWnd: ?HWND) callconv(.C) BOOL;
+pub extern "user32" fn SetFocus(hWnd: ?HWND) callconv(.C) ?HWND;
 pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;
@@ -198,16 +205,23 @@ pub extern "gdi32" fn DeleteObject(ho: HGDIOBJ) callconv(.C) BOOL;
 pub extern "shell32" fn Shell_NotifyIconW(dwMessage: DWORD, lpData: *const NOTIFYICONDATAW) callconv(.C) BOOL;
 
 pub fn report_error() ZOverlay_Error!void {
-    const err: std.os.windows.Win32Error = @enumFromInt(GetLastError());
-    var buf_wstr: [614:0]WCHAR = undefined;
+    const err_code = GetLastError();
+    const err: std.os.windows.Win32Error = @enumFromInt(err_code);
+    switch (err) {
+        .SUCCESS => return,
 
-    const len = std.os.windows.kernel32.FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, null, err, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), &buf_wstr, buf_wstr.len, null);
+        else => {
+            var buf_wstr: [614:0]WCHAR = undefined;
 
-    const err_str = std.unicode.fmtUtf16Le(buf_wstr[0 .. len - 2]); // Strip newline and carriage return from end.
+            const len = FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, null, err_code, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), &buf_wstr, buf_wstr.len, null);
 
-    std.debug.print("Windows error: {}:{s}: {s}\n", .{ @intFromEnum(err), @tagName(err), err_str });
+            const err_str = std.unicode.fmtUtf16Le(buf_wstr[0..@intCast(len - 2)]); // Strip newline and carriage return from end.
 
-    return error.Win32_Error;
+            std.debug.print("Windows error: {}:{s}: {s}\n", .{ err_code, @tagName(err), err_str });
+
+            return error.Win32_Error;
+        },
+    }
 }
 
 inline fn MAKELANGID(p: c_ushort, s: c_ushort) LANGID {

@@ -1,6 +1,8 @@
 const std = @import("std");
 const math = std.math;
 
+const builtin = @import("builtin");
+
 const gll = @import("glloader.zig");
 const gl = gll.gl;
 const wgl = gll.wgl;
@@ -18,8 +20,11 @@ var window_height: i64 = undefined;
 const bar_width = 50;
 var bar_offset: i32 = 0;
 
-var frame_arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+const frame_arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
 const frame_allocator = frame_arena.allocator();
+
+var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+const allocator = gpa.allocator();
 
 var var_watches = [_]irsdk.Watched_Var{
     .{ .name = "Clutch", .type = .Float },
@@ -86,16 +91,40 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     const screen_width = @divTrunc(win.GetSystemMetrics(.CXSCREEN), 2);
     const screen_height = @divTrunc(win.GetSystemMetrics(.CYSCREEN), 2);
 
-    const ex_style = win.WINDOW_EX_STYLE{ .TOPMOST = 1, .LAYERED = 1, .TRANSPARENT = 1 };
+    const ex_style = win.WINDOW_EX_STYLE{
+        .TOPMOST = 1,
+        .LAYERED = 1,
+        .TRANSPARENT = 1,
+        .TOOLWINDOW = 1,
+    };
     const style = win.WINDOW_STYLE{ .POPUP = 1 };
 
     var window_handle: win.HWND = undefined;
+
+    try win.report_error();
 
     if (win.CreateWindowExW(ex_style, window_class.lpszClassName, W("ZOverlay"), style, 50, 50, screen_width - 100, screen_height - 100, null, null, instance, null)) |handle| {
         window_handle = handle;
     } else {
         try win.report_error();
     }
+
+    var nim = win.NOTIFYICONDATAW{
+        .hWnd = window_handle,
+        .uFlags = win.NIF_ICON | win.NIF_MESSAGE | win.NIF_TIP | win.NIF_SHOWTIP,
+        .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
+        .hIcon = window_icon,
+    };
+
+    _ = win.LoadStringW(instance, win.IDS_TRAY_TIP, @ptrCast(&nim.szTip), nim.szTip.len);
+
+    _ = win.Shell_NotifyIconW(win.NIM_ADD, &nim);
+
+    nim.DUMMYUNIONNAME.uVersion = win.NOTIFYICON_VERSION_4;
+    const icon_result = win.Shell_NotifyIconW(win.NIM_SETVERSION, &nim);
+    std.debug.assert(icon_result != 0);
+
+    defer _ = win.Shell_NotifyIconW(win.NIM_DELETE, &nim);
 
     _ = win.SetLayeredWindowAttributes(window_handle, 0, 0, 0);
 
@@ -106,7 +135,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     const dc = win.GetDC(window_handle).?;
 
-    const pixel_format = wgl.choose_pixel_format(window_handle, dc);
+    const pixel_format = try wgl.choose_pixel_format(&allocator, dc);
     if (pixel_format == 0) {
         return error.GL_Error;
     }
@@ -121,8 +150,6 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         std.log.err("WGL: Failed to set selected pixel format", .{});
         return error.GL_Error;
     }
-
-    // std.log.debug("pfd: {}", .{pfd});
 
     std.debug.assert(wgl.ARB_create_context);
     std.debug.assert(wgl.ARB_create_context_profile);
@@ -146,35 +173,16 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     }
 
     try gl.load_procs(gl_lib);
+    try win.report_error();
 
-    const gl_vendor_str = gl.getString(gl.VENDOR).?;
-    std.log.info("GL_VENDOR: {s}", .{gl_vendor_str});
-    const gl_renderer_str = gl.getString(gl.RENDERER).?;
-    std.log.info("GL_RENDERER: {s}", .{gl_renderer_str});
+    // const gl_vendor_str = gl.getString(gl.VENDOR).?;
+    // std.log.info("GL_VENDOR: {s}", .{gl_vendor_str});
+    // const gl_renderer_str = gl.getString(gl.RENDERER).?;
+    // std.log.info("GL_RENDERER: {s}", .{gl_renderer_str});
     const gl_version_str = gl.getString(gl.VERSION).?;
     std.log.info("GL_VERSION: {s}", .{gl_version_str});
     const glsl_version_str = gl.getString(gl.SHADING_LANGUAGE_VERSION).?;
     std.log.info("GLSL_VERSION: {s}", .{glsl_version_str});
-
-    // try win.report_error();
-    win.c.SetLastError(0);
-
-    var nim = win.NOTIFYICONDATAW{
-        .hWnd = window_handle,
-        .uFlags = win.NIF_ICON | win.NIF_MESSAGE | win.NIF_TIP | win.NIF_SHOWTIP,
-        .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
-        .hIcon = window_icon,
-    };
-
-    _ = win.LoadStringW(instance, win.IDS_TRAY_TIP, @ptrCast(&nim.szTip), nim.szTip.len);
-
-    _ = win.Shell_NotifyIconW(win.NIM_ADD, &nim);
-
-    nim.DUMMYUNIONNAME.uVersion = win.NOTIFYICON_VERSION_4;
-    const icon_result = win.Shell_NotifyIconW(win.NIM_SETVERSION, &nim);
-    std.debug.assert(icon_result != 0);
-
-    defer _ = win.Shell_NotifyIconW(win.NIM_DELETE, &nim);
 
     var msg: win.MSG = undefined;
 
@@ -190,6 +198,10 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
         irsdk.update();
         try draw(window_handle);
+    }
+
+    if (builtin.mode == .Debug) {
+        _ = gpa.detectLeaks();
     }
 }
 
@@ -267,6 +279,11 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
             return 1;
         },
 
+        win.WM_SYSKEYDOWN => {
+            std.log.debug("Syskey down", .{});
+            return 0;
+        },
+
         win.WM_DESTROY => {
             win.PostQuitMessage(0);
             return 0;
@@ -285,6 +302,7 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
 
         WM_APP_NOTIFYCALLBACK => {
             std.log.debug("Tray icon callback...\t{}\t{}", .{ wParam, lParam });
+            _ = win.SetForegroundWindow(hwnd);
             return 0;
         },
 

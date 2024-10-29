@@ -2,6 +2,7 @@ const std = @import("std");
 const log = std.log;
 const mem = std.mem;
 const meta = std.meta;
+const ArrayList = std.ArrayList;
 const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
 const cgl = @cImport({
@@ -161,7 +162,7 @@ pub const wgl = struct {
         return 0;
     }
 
-    pub fn choose_pixel_format(_: w.HWND, dc: w.HDC) c_int {
+    pub fn choose_pixel_format(allocator: *const std.mem.Allocator, dc: w.HDC) !c_int {
         var native_count = w.DescribePixelFormat(dc, 1, @sizeOf(w.PIXELFORMATDESCRIPTOR), null);
 
         var attribs = std.mem.zeroes([40]c_int);
@@ -209,13 +210,15 @@ pub const wgl = struct {
         }
 
         native_count = @min(native_count, ext_count);
+        // std.log.debug("Native pixel formats: {}", .{native_count});
+
         var usable_count: usize = 0;
 
-        var configs = std.mem.zeroes([512]FB_Config); // TODO: Allocate this?
+        var configs: ArrayList(FB_Config) = try .initCapacity(allocator.*, usable_count);
+        defer configs.deinit();
 
         for (0..@intCast(native_count)) |i| {
             const pixel_format: c_int = @intCast(i + 1);
-            const u = &configs[usable_count];
 
             if (wgl.getPixelFormatAttribivARB(dc, pixel_format, 0, attrib_count, &attribs, &values) == w.FALSE) {
                 std.log.err("WGL: Failed to retrieve pixel format attributes", .{});
@@ -229,9 +232,9 @@ pub const wgl = struct {
 
             if (av(&attribs, &values, ACCELERATION_ARB) == NO_ACCELERATION_ARB) continue;
 
-            if (av(&attribs, &values, DOUBLE_BUFFER_ARB) == 0) {
-                continue;
-            } else u.double_buffer = true;
+            if (av(&attribs, &values, DOUBLE_BUFFER_ARB) == 0) continue;
+
+            var u = FB_Config{ .double_buffer = true };
 
             u.red_bits = @intCast(av(&attribs, &values, RED_BITS_ARB));
             u.green_bits = @intCast(av(&attribs, &values, GREEN_BITS_ARB));
@@ -255,6 +258,8 @@ pub const wgl = struct {
 
             usable_count += 1;
             u.handle = pixel_format;
+
+            try configs.append(u);
         }
 
         if (usable_count < 1) {
@@ -262,7 +267,6 @@ pub const wgl = struct {
             return 0;
         }
 
-        var current_config: *FB_Config = undefined;
         var closest_config: ?*FB_Config = null;
 
         var missing: u32 = std.math.maxInt(u32);
@@ -276,29 +280,28 @@ pub const wgl = struct {
 
         // std.log.debug("Usable pixel formats: {}", .{usable_count});
 
-        for (0..usable_count) |i| {
-            current_config = &configs[i];
+        for (configs.items) |*config| {
 
             // Count missing buffers
             {
                 missing = 0;
 
-                if (current_config.alpha_bits == 0) missing += 1;
-                if (current_config.depth_bits == 0) missing += 1;
-                if (current_config.stencil_bits == 0) missing += 1;
+                if (config.alpha_bits == 0) missing += 1;
+                if (config.depth_bits == 0) missing += 1;
+                if (config.stencil_bits == 0) missing += 1;
             }
 
             // Calculate difference in color channels
             {
                 color_diff = 0;
 
-                const red_diff = 8 - @as(i32, @intCast(current_config.red_bits));
+                const red_diff = 8 - @as(i32, @intCast(config.red_bits));
                 color_diff += @intCast(red_diff * red_diff);
 
-                const green_diff = 8 - @as(i32, @intCast(current_config.green_bits));
+                const green_diff = 8 - @as(i32, @intCast(config.green_bits));
                 color_diff += @intCast(green_diff * green_diff);
 
-                const blue_diff = 8 - @as(i32, @intCast(current_config.blue_bits));
+                const blue_diff = 8 - @as(i32, @intCast(config.blue_bits));
                 color_diff += @intCast(blue_diff * blue_diff);
             }
 
@@ -306,42 +309,42 @@ pub const wgl = struct {
             {
                 extra_diff = 0;
 
-                const alpha_diff = 8 - @as(i32, @intCast(current_config.alpha_bits));
+                const alpha_diff = 8 - @as(i32, @intCast(config.alpha_bits));
                 extra_diff += @intCast(alpha_diff * alpha_diff);
 
-                const depth_diff = 24 - @as(i32, @intCast(current_config.depth_bits));
+                const depth_diff = 24 - @as(i32, @intCast(config.depth_bits));
                 extra_diff += @intCast(depth_diff * depth_diff);
 
-                const stencil_diff = 8 - @as(i32, @intCast(current_config.stencil_bits));
+                const stencil_diff = 8 - @as(i32, @intCast(config.stencil_bits));
                 extra_diff += @intCast(stencil_diff * stencil_diff);
 
-                const acc_red_diff = 0 - @as(i32, @intCast(current_config.accum_red_bits));
+                const acc_red_diff = 0 - @as(i32, @intCast(config.accum_red_bits));
                 extra_diff += @intCast(acc_red_diff * acc_red_diff);
 
-                const acc_green_diff = 0 - @as(i32, @intCast(current_config.accum_green_bits));
+                const acc_green_diff = 0 - @as(i32, @intCast(config.accum_green_bits));
                 extra_diff += @intCast(acc_green_diff * acc_green_diff);
 
-                const acc_blue_diff = 0 - @as(i32, @intCast(current_config.accum_blue_bits));
+                const acc_blue_diff = 0 - @as(i32, @intCast(config.accum_blue_bits));
                 extra_diff += @intCast(acc_blue_diff * acc_blue_diff);
 
-                const acc_alpha_diff = 0 - @as(i32, @intCast(current_config.accum_alpha_bits));
+                const acc_alpha_diff = 0 - @as(i32, @intCast(config.accum_alpha_bits));
                 extra_diff += @intCast(acc_alpha_diff * acc_alpha_diff);
 
-                const sample_diff = 0 - @as(i32, @intCast(current_config.samples));
+                const sample_diff = 0 - @as(i32, @intCast(config.samples));
                 extra_diff += @intCast(sample_diff * sample_diff);
 
-                if (current_config.sRGB) extra_diff += 1;
+                if (config.sRGB) extra_diff += 1;
             }
 
             if (missing < least_missing) {
-                closest_config = current_config;
+                closest_config = config;
             } else if (missing == least_missing) {
                 if ((color_diff < least_color_diff) or (color_diff == least_color_diff and extra_diff < least_extra_diff)) {
-                    closest_config = current_config;
+                    closest_config = config;
                 }
             }
 
-            if (current_config == closest_config) {
+            if (config == closest_config) {
                 least_missing = missing;
                 least_color_diff = color_diff;
                 least_extra_diff = extra_diff;
@@ -356,22 +359,22 @@ pub const wgl = struct {
 };
 
 const FB_Config = struct {
-    red_bits: u8,
-    green_bits: u8,
-    blue_bits: u8,
-    alpha_bits: u8,
-    depth_bits: u8,
-    stencil_bits: u8,
-    accum_red_bits: u8,
-    accum_green_bits: u8,
-    accum_blue_bits: u8,
-    accum_alpha_bits: u8,
-    aux_buffer: u8,
-    stereo: bool,
-    samples: i32,
-    sRGB: bool,
-    double_buffer: bool,
-    handle: c_int,
+    red_bits: u8 = 0,
+    green_bits: u8 = 0,
+    blue_bits: u8 = 0,
+    alpha_bits: u8 = 0,
+    depth_bits: u8 = 0,
+    stencil_bits: u8 = 0,
+    accum_red_bits: u8 = 0,
+    accum_green_bits: u8 = 0,
+    accum_blue_bits: u8 = 0,
+    accum_alpha_bits: u8 = 0,
+    aux_buffer: u8 = 0,
+    stereo: bool = false,
+    samples: i32 = 0,
+    sRGB: bool = false,
+    double_buffer: bool = false,
+    handle: c_int = 0,
 };
 
 fn wgl_extension_supported(extension: [*c]const u8) bool {
@@ -409,8 +412,10 @@ fn wgl_extension_supported(extension: [*c]const u8) bool {
 fn get_proc_address(gl_lib: w.HMODULE, name: [:0]const u8) ?gl.FunctionPointer {
     if (wgl.getProcAddress(name)) |proc| {
         return proc;
+    } else if (w.GetProcAddress(gl_lib, name)) |proc| {
+        w.SetLastError(0);
+        return proc;
     } else {
-        return w.GetProcAddress(gl_lib, name);
+        return null;
     }
-    return null;
 }

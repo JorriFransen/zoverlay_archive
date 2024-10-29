@@ -38,7 +38,7 @@ pub fn build(b: *std.Build) void {
         .link_libc = true,
     });
 
-    exe.subsystem = .Windows;
+    // exe.subsystem = .Windows;
 
     exe.mingw_unicode_entry_point = true;
 
