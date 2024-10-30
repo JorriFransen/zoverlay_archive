@@ -11,7 +11,7 @@ const cgl = @cImport({
 const w = @import("windows/windows.zig");
 
 pub const gl = struct {
-    pub usingnamespace @import("gl4v1.zig");
+    pub usingnamespace @import("gl4v1-compat.zig");
 
     pub fn load_procs(gl_lib: w.HMODULE) !void {
         try gl.load(gl_lib, get_proc_address);
@@ -19,7 +19,8 @@ pub const gl = struct {
 };
 
 pub const wgl = struct {
-    pub const CONTEXT_CORE_PROFILE_BIT_ARB = 0x00000001;
+    pub const CONTEXT_CORE_PROFILE_BIT_ARB = gl.CONTEXT_CORE_PROFILE_BIT;
+    pub const CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB = gl.CONTEXT_COMPATIBILITY_PROFILE_BIT;
     pub const NUMBER_PIXEL_FORMATS_ARB = 0x2000;
     pub const DRAW_TO_WINDOW_ARB = 0x2001;
     pub const ACCELERATION_ARB = 0x2003;

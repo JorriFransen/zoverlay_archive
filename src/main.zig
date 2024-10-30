@@ -157,6 +157,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     const attribs = [_]c_int{
         wgl.CONTEXT_MAJOR_VERSION_ARB, 4,
         wgl.CONTEXT_MINOR_VERSION_ARB, 1,
+        wgl.CONTEXT_PROFILE_MASK_ARB,  wgl.CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB,
         0,                             0,
     };
 
@@ -175,10 +176,14 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     try gl.load_procs(gl_lib);
     try win.report_error();
 
-    // const gl_vendor_str = gl.getString(gl.VENDOR).?;
-    // std.log.info("GL_VENDOR: {s}", .{gl_vendor_str});
-    // const gl_renderer_str = gl.getString(gl.RENDERER).?;
-    // std.log.info("GL_RENDERER: {s}", .{gl_renderer_str});
+    var profile: gl.GLint = undefined;
+    gl.getIntegerv(gl.CONTEXT_PROFILE_MASK, &profile);
+    std.log.info("GL_CONTEXT_PROFILE_MASK: {}", .{profile});
+
+    const gl_vendor_str = gl.getString(gl.VENDOR).?;
+    std.log.info("GL_VENDOR: {s}", .{gl_vendor_str});
+    const gl_renderer_str = gl.getString(gl.RENDERER).?;
+    std.log.info("GL_RENDERER: {s}", .{gl_renderer_str});
     const gl_version_str = gl.getString(gl.VERSION).?;
     std.log.info("GL_VERSION: {s}", .{gl_version_str});
     const glsl_version_str = gl.getString(gl.SHADING_LANGUAGE_VERSION).?;
@@ -301,7 +306,7 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
         },
 
         WM_APP_NOTIFYCALLBACK => {
-            std.log.debug("Tray icon callback...\t{}\t{}", .{ wParam, lParam });
+            // std.log.debug("Tray icon callback...\t{}\t{}", .{ wParam, lParam });
             _ = win.SetForegroundWindow(hwnd);
             return 0;
         },
@@ -313,8 +318,17 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
 }
 
 pub fn draw(hwnd: win.HWND) !void {
-    gl.clearColor(0.0, 0.0, 0.0, 0.5);
+    gl.clearColor(0.1, 0.1, 0.1, 0.1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    gl.begin(gl.TRIANGLES);
+    gl.color4f(1.0, 0.0, 0.0, 0.8);
+    gl.vertex2f(0, 1);
+    gl.color3f(0.0, 1.0, 0.0);
+    gl.vertex2f(0.87, -0.5);
+    gl.color3f(0.0, 0.0, 1.0);
+    gl.vertex2f(-0.87, -0.5);
+    gl.end();
 
     const dc = win.GetDC(hwnd);
     defer _ = win.ReleaseDC(hwnd, dc);
