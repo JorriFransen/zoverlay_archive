@@ -26,6 +26,8 @@ const frame_allocator = frame_arena.allocator();
 var gpa = std.heap.GeneralPurposeAllocator(.{}){};
 const allocator = gpa.allocator();
 
+const notify_icon_guid = win.GUID.init("3aa4079d-a9fe-4ebe-bede-686ea4077cdf");
+
 var var_watches = [_]irsdk.Watched_Var{
     .{ .name = "Clutch", .type = .Float },
     .{ .name = "Brake", .type = .Float },
@@ -37,9 +39,13 @@ const brake_percentage: *f32 = &var_watches[1].value;
 var tp: f32 = 0.5;
 const throttle_percentage: *f32 = &tp;
 
+var g_instance: win.HINSTANCE = undefined;
+
 pub export fn wWinMain(instance: win.HINSTANCE, prev_instance: ?win.HINSTANCE, cmd_line: win.PWSTR, cmd_show: win.INT) callconv(.C) win.INT {
     _ = prev_instance;
     _ = cmd_line;
+
+    g_instance = instance;
 
     zmain(instance, cmd_show) catch |err| {
         std.log.err("{s}", .{@errorName(err)});
@@ -88,8 +94,10 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         try win.report_error();
     }
 
-    const screen_width = @divTrunc(win.GetSystemMetrics(.CXSCREEN), 2);
-    const screen_height = @divTrunc(win.GetSystemMetrics(.CYSCREEN), 2);
+    const screen_width = win.GetSystemMetrics(.CXSCREEN);
+    const screen_height = win.GetSystemMetrics(.CYSCREEN);
+
+    std.log.debug("Screen dimensions: {},{}", .{ screen_width, screen_height });
 
     const ex_style = win.WINDOW_EX_STYLE{
         .TOPMOST = 1,
@@ -97,7 +105,9 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         .TRANSPARENT = 1,
         .TOOLWINDOW = 1,
     };
-    const style = win.WINDOW_STYLE{ .POPUP = 1 };
+    const style = win.WINDOW_STYLE{
+        .POPUP = 1,
+    };
 
     var window_handle: win.HWND = undefined;
 
@@ -109,22 +119,24 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         try win.report_error();
     }
 
-    var nim = win.NOTIFYICONDATAW{
+    var nid = win.NOTIFYICONDATAW{
         .hWnd = window_handle,
-        .uFlags = win.NIF_ICON | win.NIF_MESSAGE | win.NIF_TIP | win.NIF_SHOWTIP,
+        .uFlags = win.NIF_ICON | win.NIF_MESSAGE | win.NIF_TIP | win.NIF_SHOWTIP | win.NIF_GUID,
         .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
         .hIcon = window_icon,
+        .guidItem = notify_icon_guid,
+        .DUMMYUNIONNAME = .{ .uVersion = win.NOTIFYICON_VERSION_4 },
     };
 
-    _ = win.LoadStringW(instance, win.IDS_TRAY_TIP, @ptrCast(&nim.szTip), nim.szTip.len);
+    _ = win.LoadStringW(instance, win.IDS_TRAY_TIP, @ptrCast(&nid.szTip), nid.szTip.len);
 
-    _ = win.Shell_NotifyIconW(win.NIM_ADD, &nim);
-
-    nim.DUMMYUNIONNAME.uVersion = win.NOTIFYICON_VERSION_4;
-    const icon_result = win.Shell_NotifyIconW(win.NIM_SETVERSION, &nim);
+    var icon_result = win.Shell_NotifyIconW(win.NIM_ADD, &nid);
     std.debug.assert(icon_result != 0);
 
-    defer _ = win.Shell_NotifyIconW(win.NIM_DELETE, &nim);
+    icon_result = win.Shell_NotifyIconW(win.NIM_SETVERSION, &nid);
+    std.debug.assert(icon_result != 0);
+
+    defer _ = win.Shell_NotifyIconW(win.NIM_DELETE, &nid);
 
     _ = win.SetLayeredWindowAttributes(window_handle, 0, 0, 0);
 
@@ -260,7 +272,9 @@ fn init_gl_extensions(instance: win.HINSTANCE, gl_lib: win.HMODULE) !void {
     _ = win.DestroyWindow(dummy_window);
 }
 
-fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARAM) callconv(.C) isize {
+fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARAM) callconv(.C) isize {
+    const hwnd = _hwnd.?;
+
     switch (uMsg) {
         win.WM_SIZE => {
             const new_size: packed struct { height: win.WORD, width: win.WORD, pad: win.DWORD } = @bitCast(lParam);
@@ -295,19 +309,56 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
         },
 
         win.WM_DWMCOMPOSITIONCHANGED, win.WM_DWMCOLORIZATIONCOLORCHANGED => {
-            update_window_transparency(hwnd.?) catch {
+            update_window_transparency(hwnd) catch {
                 @panic("Unable to update window transparency");
             };
             return 0;
         },
 
-        win.WM_NCHITTEST => {
-            return win.HTNOWHERE;
+        WM_APP_NOTIFYCALLBACK => {
+            const event = win.LOWORD(lParam);
+
+            switch (event) {
+                win.WM_CONTEXTMENU => {
+                    _ = win.SetForegroundWindow(hwnd);
+                    const p = win.POINT{ .x = win.GET_X_LPARAM(wParam), .y = win.GET_Y_LPARAM(wParam) };
+                    // std.log.debug("Pre conversion: {},{}", .{ p.x, p.y });
+                    // _ = win.PhysicalToLogicalPointForPerMonitorDPI(hwnd, &p);
+                    // std.log.debug("Post conversion: {},{}", .{ p.x, p.y });
+                    show_tray_context_menu(hwnd, p);
+                },
+
+                win.NIN_SELECT => {
+                    _ = win.SetForegroundWindow(hwnd);
+                },
+
+                else => {
+                    // const x = win.GET_X_LPARAM(wParam);
+                    // if (event != win.WM_MOUSEMOVE) std.log.debug("Tray event: {}, x: {}", .{ event, x });
+                },
+            }
+            return 0;
         },
 
-        WM_APP_NOTIFYCALLBACK => {
-            // std.log.debug("Tray icon callback...\t{}\t{}", .{ wParam, lParam });
-            _ = win.SetForegroundWindow(hwnd);
+        win.WM_LBUTTONDOWN => {
+            std.log.debug("Mouse down", .{});
+            return 0;
+        },
+
+        win.WM_MOUSEMOVE => {
+            const x = win.LOWORD(lParam);
+            const y = win.HIWORD(lParam);
+            std.log.debug("Mouse move: {},{}", .{ x, y });
+            return 0;
+        },
+
+        win.WM_NOTIFY => {
+            std.log.debug("WM_NOTIFY...", .{});
+            return 0;
+        },
+
+        win.WM_CONTEXTMENU => {
+            std.log.debug("WM_CONTEXTMENU...", .{});
             return 0;
         },
 
@@ -317,8 +368,33 @@ fn window_proc(hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPARA
     }
 }
 
+fn show_tray_context_menu(hwnd: win.HWND, pos: win.POINT) void {
+    if (win.LoadMenuW(g_instance, win.MAKEINTRESOURCEW(win.IDC_TRAY_CONTEXT_MENU))) |menu| {
+        defer _ = win.DestroyMenu(menu);
+
+        if (win.GetSubMenu(menu, 0)) |sub_menu| {
+            _ = win.SetForegroundWindow(hwnd);
+
+            std.log.debug("Showing context menu at: {},{}", .{ pos.x, pos.y });
+
+            var uflags: win.UINT = win.TPM_RIGHTBUTTON;
+            if (win.GetSystemMetrics(.MENUDROPALIGNMENT) != 0) {
+                uflags |= win.TPM_RIGHTALIGN;
+                std.log.debug("Right align", .{});
+            } else {
+                uflags |= win.TPM_LEFTALIGN;
+                std.log.debug("Left align", .{});
+            }
+
+            _ = win.TrackPopupMenuEx(sub_menu, uflags, pos.x, pos.y, hwnd, null);
+        }
+    } else {
+        std.log.debug("Failed to load menu", .{});
+    }
+}
+
 pub fn draw(hwnd: win.HWND) !void {
-    gl.clearColor(0.1, 0.1, 0.1, 0.1);
+    gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     gl.begin(gl.TRIANGLES);
@@ -379,3 +455,7 @@ pub fn draw(hwnd: win.HWND) !void {
 //
 //     bar_offset += bar_width;
 // }
+
+test {
+    std.testing.refAllDeclsRecursive(@This());
+}

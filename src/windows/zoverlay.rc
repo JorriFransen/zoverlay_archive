@@ -7,3 +7,12 @@ STRINGTABLE
 BEGIN
     IDS_TRAY_TIP    "ZOverlay"
 END
+
+IDC_TRAY_CONTEXT_MENU MENU
+BEGIN
+    POPUP "xyz"
+    BEGIN
+        MENUITEM "Settings", IDM_SETTINGS
+        MENUITEM "Quit", IDM_QUIT
+    END
+END

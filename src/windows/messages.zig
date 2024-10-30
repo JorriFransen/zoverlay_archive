@@ -446,3 +446,5 @@ pub const WM_DDE_POKE: u32 = @intFromEnum(WM.DDE_POKE);
 pub const WM_DDE_EXECUTE: u32 = @intFromEnum(WM.DDE_EXECUTE);
 pub const WM_USER: u32 = @intFromEnum(WM.USER);
 pub const WM_APP: u32 = @intFromEnum(WM.APP);
+
+pub const NIN_SELECT = WM_USER;

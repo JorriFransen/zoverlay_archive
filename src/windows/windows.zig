@@ -1,8 +1,13 @@
 const std = @import("std");
+const assert = std.debug.assert;
+
+const builtin = @import("builtin");
+
 const zeroinit = std.mem.zeroes;
 
 // pub const c = @cImport({
 //     @cInclude("windows.h");
+//     @cInclude("windowsx.h");
 //     @cInclude("commctrl.h");
 // });
 
@@ -36,7 +41,9 @@ pub const PCWSTR = [*:0]const WCHAR;
 pub const LPWSTR = [*:0]WCHAR;
 pub const LPCWSTR = [*:0]const WCHAR;
 pub const LPCVOID = *const anyopaque;
-const ResourceNamePtrW = [*:0]align(1) const WCHAR;
+pub const ResourceNamePtrW = [*:0]align(1) const WCHAR;
+pub const LPTPMPARAMS = *TPMPARAMS;
+pub const LPPOINT = *POINT;
 
 pub const HMODULE = *opaque {};
 pub const HANDLE = *opaque {};
@@ -157,6 +164,22 @@ pub const LR_MONOCHROME: UINT = 0x00000001;
 pub const LR_SHARED: UINT = 0x00008000;
 pub const LR_VGACOLOR: UINT = 0x00000080;
 
+pub const TPM_LEFTALIGN = 0x0000;
+pub const TPM_TOPALIGN = 0x0000;
+pub const TPM_CENTERALIGN = 0x0004;
+pub const TPM_RIGHTALIGN = 0x0008;
+pub const TPM_VCENTERALIGN = 0x0010;
+pub const TPM_BOTTOMALIGN = 0x0020;
+pub const TPM_NONOTIFY = 0x0080;
+pub const TPM_RETURNCMD = 0x0100;
+pub const TPM_LEFTBUTTON = 0x0000;
+pub const TPM_RIGHTBUTTON = 0x0002;
+pub const TPM_HORNEGANIMATION = 0x0800;
+pub const TPM_HORPOSANIMATION = 0x0400;
+pub const TPM_NOANIMATION = 0x4000;
+pub const TPM_VERNEGANIMATION = 0x2000;
+pub const TPM_VERPOSANIMATION = 0x1000;
+
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
 pub extern "kernel32" fn FreeLibrary(hLibModule: ?HMODULE) callconv(.C) BOOL;
@@ -193,6 +216,14 @@ pub extern "user32" fn LoadStringW(hInstance: HINSTANCE, uID: UINT, lpBuffer: LP
 pub extern "user32" fn SetActiveWindow(hWnd: ?HWND) callconv(.C) ?HWND;
 pub extern "user32" fn SetForegroundWindow(hWnd: ?HWND) callconv(.C) BOOL;
 pub extern "user32" fn SetFocus(hWnd: ?HWND) callconv(.C) ?HWND;
+pub extern "user32" fn LoadMenuW(hInstance: ?HINSTANCE, lpMenuName: ResourceNamePtrW) callconv(.C) ?HMENU;
+pub extern "user32" fn SetMenu(hWnd: ?HWND, hMenu: HMENU) callconv(.C) BOOL;
+pub extern "user32" fn GetMenu(hWnd: HWND) callconv(.C) ?HMENU;
+pub extern "user32" fn DestroyMenu(hMenu: HMENU) callconv(.C) BOOL;
+pub extern "user32" fn GetSubMenu(hMenu: HMENU, nPos: c_int) callconv(.C) ?HMENU;
+pub extern "user32" fn TrackPopupMenuEx(hMenu: HMENU, uFlags: UINT, x: c_int, y: c_int, hwnd: HWND, lptpm: ?LPTPMPARAMS) callconv(.C) BOOL;
+// pub extern "user32" fn LogicalToPhysicalPointForPerMonitorDPI(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
+// pub extern "user32" fn PhysicalToLogicalPointForPerMonitorDPI(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
 pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
 pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;
@@ -224,7 +255,23 @@ pub fn report_error() ZOverlay_Error!void {
     }
 }
 
-inline fn MAKELANGID(p: c_ushort, s: c_ushort) LANGID {
+pub inline fn LOWORD(l: anytype) WORD {
+    return @truncate(@as(DWORD, @intCast(l)) & 0xffff);
+}
+
+pub inline fn HIWORD(l: anytype) WORD {
+    return @truncate(@as(DWORD, @intCast(l >> 16)) & 0xffff);
+}
+
+pub inline fn GET_X_LPARAM(lp: anytype) c_int {
+    return @as(c_short, @intCast(LOWORD(lp)));
+}
+
+pub inline fn GET_Y_LPARAM(lp: anytype) c_int {
+    return @as(c_short, @intCast(HIWORD(lp)));
+}
+
+pub inline fn MAKELANGID(p: c_ushort, s: c_ushort) LANGID {
     return (s << 10) | p;
 }
 
@@ -236,6 +283,11 @@ pub const RECT = extern struct {
     top: LONG,
     right: LONG,
     bottom: LONG,
+};
+
+pub const TPMPARAMS = extern struct {
+    cbSize: UINT,
+    rcExclude: RECT,
 };
 
 pub const DWM_BLURBEHIND = extern struct {
@@ -746,7 +798,38 @@ pub const GUID = extern struct {
     Data1: c_ulong,
     Data2: c_ushort,
     Data3: c_ushort,
-    Data4: [8]c_char,
+    Data4: u64,
+
+    pub fn init_err(str: []const u8) !GUID {
+        assert(builtin.target.cpu.arch.endian() == .little);
+        assert(str.len == 36);
+        assert(str[8] == '-');
+        assert(str[13] == '-');
+        assert(str[18] == '-');
+        assert(str[23] == '-');
+
+        const s1 = str[0..8];
+        const s2 = str[9..13];
+        const s3 = str[14..18];
+        const s4 = str[19..23];
+        const s5 = str[24..];
+
+        const d4_1 = try std.fmt.parseInt(u64, s4, 16);
+        const d4_2 = try std.fmt.parseInt(u64, s5, 16);
+
+        const d4 = (d4_1 << 48) | d4_2;
+
+        return .{
+            .Data1 = try std.fmt.parseInt(c_ulong, s1, 16),
+            .Data2 = try std.fmt.parseInt(c_ushort, s2, 16),
+            .Data3 = try std.fmt.parseInt(c_ushort, s3, 16),
+            .Data4 = std.mem.readInt(u64, @ptrCast(&d4), .big),
+        };
+    }
+
+    pub fn init(str: []const u8) GUID {
+        return init_err(str) catch @panic("Invalid GUID string");
+    }
 };
 
 pub const SYS_COLOR_INDEX = enum(u32) {
@@ -787,3 +870,26 @@ pub const SYS_COLOR_INDEX = enum(u32) {
     WINDOWFRAME = 6,
     WINDOWTEXT = 8,
 };
+
+const testing = std.testing;
+test "GUID parse" {
+    const guid_str = "620343b7-1fc6-438f-957b-9482152b735a";
+    const v: u64 = 0x957b9482152b735a;
+
+    const guid = GUID.init(guid_str);
+
+    try testing.expectEqual(
+        GUID{
+            .Data1 = 0x620343b7,
+            .Data2 = 0x1fc6,
+            .Data3 = 0x438f,
+            .Data4 = std.mem.readInt(u64, @ptrCast(&v), .big),
+        },
+        guid,
+    );
+
+    try testing.expectEqual(
+        @as(std.os.windows.GUID, @bitCast(guid)),
+        try std.os.windows.GUID.parseNoBraces(guid_str),
+    );
+}
