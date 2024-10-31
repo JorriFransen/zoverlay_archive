@@ -1,6 +1,7 @@
 #include "resource.h"
 
-IDI_TRAY_ICON    ICON    "../../res/tach.ico"
+IDI_TRAY_ICON       ICON    "../../res/tach.ico"
+IDI_TRAY_ICON_MONO  ICON    "../../res/tach_mono.ico"
 
 
 STRINGTABLE

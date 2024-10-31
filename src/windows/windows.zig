@@ -1,5 +1,6 @@
 const std = @import("std");
 const assert = std.debug.assert;
+const ccast = std.zig.c_translation.cast;
 
 const builtin = @import("builtin");
 
@@ -75,7 +76,6 @@ pub const FORMAT_MESSAGE_IGNORE_INSERTS = 0x00000200;
 pub const LANG_NEUTRAL = 0;
 pub const SUBLANG_DEFAULT = 1;
 pub const CW_USEDEFAULT = @as(i32, -2147483648);
-pub const HWND_TOPMOST = std.zig.c_translation.cast(HWND, -1);
 
 pub const FILE_MAP_WRITE = FILE_MAP{ .WRITE = 1 };
 pub const FILE_MAP_READ = FILE_MAP{ .READ = 1 };
@@ -102,22 +102,22 @@ pub const E_OUTOFMEMORY: HRESULT = 0x8007000E;
 pub const E_POINTER: HRESULT = 0x80004003;
 pub const E_UNEXPECTED: HRESULT = 0x8000FFFF;
 
-pub const IDC_ARROW = std.zig.c_translation.cast(LPCWSTR, 32512);
-pub const IDC_IBEAM = std.zig.c_translation.cast(LPCWSTR, 32513);
-pub const IDC_WAIT = std.zig.c_translation.cast(LPCWSTR, 32514);
-pub const IDC_CROSS = std.zig.c_translation.cast(LPCWSTR, 32515);
-pub const IDC_UPARROW = std.zig.c_translation.cast(LPCWSTR, 32516);
-pub const IDC_SIZEWSE = std.zig.c_translation.cast(LPCWSTR, 32642);
-pub const IDC_SIZEESW = std.zig.c_translation.cast(LPCWSTR, 32643);
-pub const IDC_SIZEWE = std.zig.c_translation.cast(LPCWSTR, 32644);
-pub const IDC_SIZES = std.zig.c_translation.cast(LPCWSTR, 32645);
-pub const IDC_SIZEALL = std.zig.c_translation.cast(LPCWSTR, 32646);
-pub const IDC_NO = std.zig.c_translation.cast(LPCWSTR, 32648);
-pub const IDC_HAND = std.zig.c_translation.cast(LPCWSTR, 32649);
-pub const IDC_APPSTARTING = std.zig.c_translation.cast(LPCWSTR, 32650);
-pub const IDC_HELP = std.zig.c_translation.cast(LPCWSTR, 32650);
-pub const IDC_PIN = std.zig.c_translation.cast(LPCWSTR, 32671);
-pub const IDC_PERSON = std.zig.c_translation.cast(LPCWSTR, 32762);
+pub const IDC_ARROW = ccast(LPCWSTR, 32512);
+pub const IDC_IBEAM = ccast(LPCWSTR, 32513);
+pub const IDC_WAIT = ccast(LPCWSTR, 32514);
+pub const IDC_CROSS = ccast(LPCWSTR, 32515);
+pub const IDC_UPARROW = ccast(LPCWSTR, 32516);
+pub const IDC_SIZEWSE = ccast(LPCWSTR, 32642);
+pub const IDC_SIZEESW = ccast(LPCWSTR, 32643);
+pub const IDC_SIZEWE = ccast(LPCWSTR, 32644);
+pub const IDC_SIZES = ccast(LPCWSTR, 32645);
+pub const IDC_SIZEALL = ccast(LPCWSTR, 32646);
+pub const IDC_NO = ccast(LPCWSTR, 32648);
+pub const IDC_HAND = ccast(LPCWSTR, 32649);
+pub const IDC_APPSTARTING = ccast(LPCWSTR, 32650);
+pub const IDC_HELP = ccast(LPCWSTR, 32650);
+pub const IDC_PIN = ccast(LPCWSTR, 32671);
+pub const IDC_PERSON = ccast(LPCWSTR, 32762);
 
 pub const DWM_BB_ENABLE: u32 = 1;
 pub const DWM_BB_BLURREGION: u32 = 2;
@@ -220,6 +220,11 @@ pub const IDRETRY = 4; // The Retry button was selected.
 pub const IDTRYAGAIN = 10; // The Try Again button was selected.
 pub const IDYES = 6; // The Yes button was selected.
 
+pub const HWND_BOTTOM = ccast(HWND, 1); // Places the window at the bottom of the Z order. If the hWnd parameter identifies a topmost window, the window loses its topmost status and is placed at the bottom of all other windows.
+pub const HWND_NOTOPMOST = ccast(HWND, -2); // Places the window above all non-topmost windows (that is, behind all topmost windows). This flag has no effect if the window is already a non-topmost window.
+pub const HWND_TOP = ccast(HWND, 0); // Places the window at the top of the Z order.
+pub const HWND_TOPMOST = ccast(HWND, -1); // Places the window above all non-topmost windows. The window maintains its topmost position even when it is deactivated.
+
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
 pub extern "kernel32" fn FreeLibrary(hLibModule: ?HMODULE) callconv(.C) BOOL;
@@ -237,7 +242,7 @@ pub extern "user32" fn RegisterClassExW(param0: ?*const WNDCLASSEXW) callconv(.C
 pub extern "user32" fn CreateWindowExW(dwExStyle: WINDOW_EX_STYLE, lpClassName: ?LPCWSTR, lpWindowName: ?LPCWSTR, dwStyle: WINDOW_STYLE, X: i32, Y: i32, nWidth: i32, nHeight: i32, hWndParent: ?HWND, hMenu: ?HMENU, hInstance: ?HINSTANCE, lpParam: ?*anyopaque) callconv(.C) ?HWND;
 pub extern "user32" fn DestroyWindow(hWnd: ?HWND) callconv(.C) BOOL;
 pub extern "user32" fn ShowWindow(hWnd: ?HWND, nCmdShow: SHOW_WINDOW_CMD) callconv(.C) BOOL;
-pub extern "user32" fn SetWindowPos(hWnd: ?HWND, hWndInsertAfter: ?HWND, X: i32, Y: i32, cx: i32, cy: i32, uFlags: SET_WINDOW_POS_FLAGS) callconv(.C) BOOL;
+pub extern "user32" fn SetWindowPos(hWnd: HWND, hWndInsertAfter: ?HWND, X: c_int, Y: c_int, cx: c_int, cy: c_int, uFlags: SET_WINDOW_POS_FLAGS) callconv(.C) BOOL;
 pub extern "user32" fn PeekMessageW(lpMsg: ?*MSG, hWnd: ?HWND, wMsgFilterMin: u32, wMsgFilterMax: u32, wRemoveMsg: PEEK_MESSAGE_REMOVE_TYPE) callconv(.C) BOOL;
 pub extern "user32" fn TranslateMessage(lpMsg: ?*const MSG) callconv(.C) BOOL;
 pub extern "user32" fn DispatchMessageW(lpMsg: ?*const MSG) callconv(.C) LRESULT;
@@ -267,11 +272,10 @@ pub extern "user32" fn ScreenToClient(hWnd: HWND, lpPoint: LPPOINT) callconv(.C)
 pub extern "user32" fn GetCursorPos(lpPoint: LPPOINT) callconv(.C) BOOL;
 pub extern "user32" fn MessageBoxW(hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
 pub extern "user32" fn ShellMessageBoxW(hAppInst: ?HINSTANCE, hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
-// pub extern "user32" fn LogicalToPhysicalPointForPerMonitorDPI(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
-// pub extern "user32" fn PhysicalToLogicalPointForPerMonitorDPI(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
-pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
-pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
-pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;
+// pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
+// pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
+// pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;
+pub extern "dwmapi" fn DwmExtendFrameIntoClientArea(hWnd: HWND, pMarInset: *const MARGINS) callconv(.C) HRESULT;
 pub extern "gdi32" fn ChoosePixelFormat(hdc: ?HDC, ppfd: ?*const PIXELFORMATDESCRIPTOR) callconv(.C) i32;
 pub extern "gdi32" fn SetPixelFormat(hdc: ?HDC, format: i32, ppfd: ?*const PIXELFORMATDESCRIPTOR) callconv(.C) BOOL;
 pub extern "gdi32" fn DescribePixelFormat(hdc: ?HDC, iPixelFormat: i32, nBytes: u32, ppfd: ?*PIXELFORMATDESCRIPTOR) callconv(.C) i32;
@@ -323,11 +327,28 @@ pub inline fn MAKELANGID(p: c_ushort, s: c_ushort) LANGID {
 pub inline fn MAKEINTRESOURCEW(id: u16) ResourceNamePtrW {
     return @ptrFromInt(@as(usize, id));
 }
+
 pub const RECT = extern struct {
     left: LONG,
     top: LONG,
     right: LONG,
     bottom: LONG,
+};
+
+pub const MARGINS = extern struct {
+    cxLeftWidth: c_int,
+    cxRightWidth: c_int,
+    cyTopHeight: c_int,
+    cyBottomHeight: c_int,
+
+    pub fn init(v: c_int) MARGINS {
+        return .{
+            .cxLeftWidth = v,
+            .cxRightWidth = v,
+            .cyTopHeight = v,
+            .cyBottomHeight = v,
+        };
+    }
 };
 
 pub const TPMPARAMS = extern struct {

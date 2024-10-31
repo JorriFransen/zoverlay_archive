@@ -26,8 +26,6 @@ const frame_allocator = frame_arena.allocator();
 var gpa = std.heap.GeneralPurposeAllocator(.{}){};
 const allocator = gpa.allocator();
 
-const notify_icon_guid = win.GUID.init("3aa4079d-a9fe-4ebe-bede-686ea4077cdf");
-
 var var_watches = [_]irsdk.Watched_Var{
     .{ .name = "Clutch", .type = .Float },
     .{ .name = "Brake", .type = .Float },
@@ -40,6 +38,15 @@ var tp: f32 = 0.5;
 const throttle_percentage: *f32 = &tp;
 
 var g_instance: win.HINSTANCE = undefined;
+var icon: win.HICON = undefined;
+var icon_mono: win.HICON = undefined;
+
+var nid = win.NOTIFYICONDATAW{
+    .uFlags = win.NIF_ICON | win.NIF_MESSAGE | win.NIF_TIP | win.NIF_SHOWTIP | win.NIF_GUID,
+    .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
+    .guidItem = win.GUID.init("3aa4079d-a9fe-4ebe-bede-686ea4077cdf"),
+    .DUMMYUNIONNAME = .{ .uVersion = win.NOTIFYICON_VERSION_4 },
+};
 
 pub export fn wWinMain(instance: win.HINSTANCE, prev_instance: ?win.HINSTANCE, cmd_line: win.PWSTR, cmd_show: win.INT) callconv(.C) win.INT {
     _ = prev_instance;
@@ -72,14 +79,6 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     try init_gl_extensions(instance, gl_lib);
 
-    var window_icon: win.HICON = undefined;
-    if (win.LoadImageW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON), win.IMAGE_ICON, 0, 0, win.LR_DEFAULTSIZE)) |ihandle| {
-        window_icon = @ptrCast(ihandle);
-    } else {
-        std.log.err("Failed to load icon", .{});
-        return error.Win32_Error;
-    }
-
     const window_class = win.WNDCLASSEXW{
         .style = .{ .HREDRAW = 1, .VREDRAW = 1, .OWNDC = 1 },
         .lpfnWndProc = window_proc,
@@ -87,7 +86,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         .hbrBackground = @ptrFromInt(0),
         .lpszClassName = W("IRZOVWC"),
         .hCursor = win.LoadCursorW(null, win.IDC_ARROW),
-        .hIcon = window_icon,
+        .hIcon = null,
     };
 
     if (win.RegisterClassExW(&window_class) == 0) {
@@ -103,7 +102,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         .TOPMOST = 1,
         .LAYERED = 1,
         .TRANSPARENT = 1,
-        .TOOLWINDOW = 1,
+        .NOACTIVATE = 1,
     };
     const style = win.WINDOW_STYLE{
         .POPUP = 1,
@@ -113,25 +112,32 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     try win.report_error();
 
-    if (win.CreateWindowExW(ex_style, window_class.lpszClassName, W("ZOverlay"), style, 0, 0, screen_width - 1, screen_height, null, null, instance, null)) |handle| {
+    if (win.CreateWindowExW(ex_style, window_class.lpszClassName, W("ZOverlay"), style, 0, 0, screen_width, screen_height, null, null, instance, null)) |handle| {
         window_handle = handle;
     } else {
         try win.report_error();
     }
 
-    var nid = win.NOTIFYICONDATAW{
-        .hWnd = window_handle,
-        .uFlags = win.NIF_ICON | win.NIF_MESSAGE | win.NIF_TIP | win.NIF_SHOWTIP | win.NIF_GUID,
-        .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
-        .hIcon = window_icon,
-        .guidItem = notify_icon_guid,
-        .DUMMYUNIONNAME = .{ .uVersion = win.NOTIFYICON_VERSION_4 },
-    };
+    if (win.LoadImageW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON), win.IMAGE_ICON, 0, 0, win.LR_DEFAULTSIZE)) |ihandle| {
+        icon = @ptrCast(ihandle);
+    } else {
+        std.log.err("Failed to load icon", .{});
+        return error.Win32_Error;
+    }
+
+    if (win.LoadImageW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON_MONO), win.IMAGE_ICON, 0, 0, win.LR_DEFAULTSIZE)) |ihandle| {
+        icon_mono = @ptrCast(ihandle);
+    } else {
+        std.log.err("Failed to load icon", .{});
+        return error.Win32_Error;
+    }
 
     // If we crashed previously, the shell icon might still be there and we will crash trying to recreate it...
     // So try to remove it just in case.
     _ = win.Shell_NotifyIconW(win.NIM_DELETE, &nid);
 
+    nid.hWnd = window_handle;
+    nid.hIcon = icon_mono;
     _ = win.LoadStringW(instance, win.IDS_TRAY_TIP, @ptrCast(&nid.szTip), nid.szTip.len);
 
     var icon_result = win.Shell_NotifyIconW(win.NIM_ADD, &nid);
@@ -144,10 +150,10 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     _ = win.SetLayeredWindowAttributes(window_handle, 0, 0, 0);
 
-    try update_window_transparency(window_handle);
-
     _ = win.ShowWindow(window_handle, @bitCast(cmd_show));
-    _ = win.ShowWindow(window_handle, .{ .SHOWNORMAL = 1 });
+    _ = win.ShowWindow(window_handle, .{ .SHOWNOACTIVATE = 1 });
+
+    try update_window_transparency(window_handle);
 
     const dc = win.GetDC(window_handle).?;
 
@@ -189,6 +195,8 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         return error.GL_Error;
     }
 
+    _ = win.ReleaseDC(window_handle, dc);
+
     try gl.load_procs(gl_lib);
     try win.report_error();
 
@@ -207,6 +215,8 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     var msg: win.MSG = undefined;
 
+    var was_connected = false;
+
     running: while (true) {
         while (win.PeekMessageW(&msg, null, 0, 0, .{ .REMOVE = 1 }) == win.TRUE) {
             _ = win.TranslateMessage(&msg);
@@ -218,6 +228,13 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         }
 
         irsdk.update();
+
+        const is_connected = irsdk.has_connection();
+        if (is_connected != was_connected) {
+            update_tray_icon(is_connected);
+        }
+        was_connected = is_connected;
+
         try draw(window_handle);
     }
 
@@ -226,29 +243,15 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     }
 }
 
+fn update_tray_icon(connected: bool) void {
+    nid.hIcon = if (connected) icon else icon_mono;
+    const icon_result = win.Shell_NotifyIconW(win.NIM_MODIFY, &nid);
+    std.debug.assert(icon_result != 0);
+}
+
 fn update_window_transparency(window_handle: win.HWND) !void {
-    var composition: win.BOOL = undefined;
-    if (win.DwmIsCompositionEnabled(&composition) != win.S_OK or composition == win.FALSE) {
-        std.log.err("Dwm composition not enabled", .{});
-        return error.Win32_Error;
-    }
-
-    var colorization: win.DWORD = undefined;
-    var opaque_blend: win.BOOL = undefined;
-
-    if (win.DwmGetColorizationColor(&colorization, &opaque_blend) != win.S_OK or opaque_blend == win.FALSE) {
-        std.log.err("Dwm failed to get colorization color", .{});
-        return error.Win32_Error;
-    }
-
-    const region = win.CreateRectRgn(0, 0, -1, -1);
-    var bb = win.DWM_BLURBEHIND{
-        .dwFlags = win.DWM_BB_ENABLE | win.DWM_BB_BLURREGION,
-        .hRgnBlur = region,
-        .fEnable = win.TRUE,
-    };
-    _ = win.DwmEnableBlurBehindWindow(window_handle, &bb);
-    _ = win.DeleteObject(region);
+    const margins = win.MARGINS.init(-1);
+    _ = win.DwmExtendFrameIntoClientArea(window_handle, &margins);
 }
 
 fn init_gl_extensions(instance: win.HINSTANCE, gl_lib: win.HMODULE) !void {
@@ -294,28 +297,8 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
             return 0;
         },
 
-        win.WM_KEYDOWN => {
-            const vk: win.VIRTUAL_KEY = @enumFromInt(wParam);
-            if (vk == win.VK_F7 or vk == win.VK_ESCAPE) {
-                _ = win.DestroyWindow(hwnd);
-            }
-            return 1;
-        },
-
-        win.WM_SYSKEYDOWN => {
-            std.log.debug("Syskey down", .{});
-            return 0;
-        },
-
         win.WM_DESTROY => {
             win.PostQuitMessage(0);
-            return 0;
-        },
-
-        win.WM_DWMCOMPOSITIONCHANGED, win.WM_DWMCOLORIZATIONCOLORCHANGED => {
-            update_window_transparency(hwnd) catch {
-                @panic("Unable to update window transparency");
-            };
             return 0;
         },
 
@@ -328,7 +311,7 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
                 },
 
                 win.NIN_SELECT => {
-                    _ = win.SetForegroundWindow(hwnd);
+                    _ = win.SetActiveWindow(hwnd);
                 },
 
                 else => {
@@ -354,6 +337,9 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
                             win.IDNO => _ = win.MessageBoxW(hwnd, W("YES"), W("NO"), win.MB_OKCANCEL),
                             else => std.log.debug("Unexpected result from messagebox: {}", .{rsp}),
                         }
+
+                        _ = win.ShowWindow(hwnd, .{});
+                        _ = win.ShowWindow(hwnd, .{ .SHOWNOACTIVATE = 1 });
                     },
 
                     else => {
@@ -364,26 +350,8 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
             return 0;
         },
 
-        win.WM_LBUTTONDOWN => {
-            std.log.debug("Mouse down", .{});
-            return 0;
-        },
-
-        win.WM_MOUSEMOVE => {
-            const x = win.LOWORD(lParam);
-            const y = win.HIWORD(lParam);
-            std.log.debug("Mouse move: {},{}", .{ x, y });
-            return 0;
-        },
-
-        win.WM_NOTIFY => {
-            std.log.debug("WM_NOTIFY...", .{});
-            return 0;
-        },
-
-        win.WM_CONTEXTMENU => {
-            std.log.debug("WM_CONTEXTMENU...", .{});
-            return 0;
+        win.WM_NCHITTEST => {
+            return win.HTNOWHERE;
         },
 
         else => {
@@ -414,17 +382,17 @@ fn show_tray_context_menu(hwnd: win.HWND, pos: win.POINT) void {
 }
 
 pub fn draw(hwnd: win.HWND) !void {
-    gl.clearColor(0, 0, 0, 0);
+    gl.clearColor(0, 0, 0, 0.2);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    gl.begin(gl.TRIANGLES);
-    gl.color4f(1.0, 0.0, 0.0, 0.8);
-    gl.vertex2f(0, 1);
-    gl.color3f(0.0, 1.0, 0.0);
-    gl.vertex2f(0.87, -0.5);
-    gl.color3f(0.0, 0.0, 1.0);
-    gl.vertex2f(-0.87, -0.5);
-    gl.end();
+    // gl.begin(gl.TRIANGLES);
+    // gl.color4f(1.0, 0.0, 0.0, 0.8);
+    // gl.vertex2f(0, 1);
+    // gl.color3f(0.0, 1.0, 0.0);
+    // gl.vertex2f(0.87, -0.5);
+    // gl.color3f(0.0, 0.0, 1.0);
+    // gl.vertex2f(-0.87, -0.5);
+    // gl.end();
 
     const dc = win.GetDC(hwnd);
     defer _ = win.ReleaseDC(hwnd, dc);
