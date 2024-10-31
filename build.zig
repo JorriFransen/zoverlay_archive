@@ -36,7 +36,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
         .link_libc = true,
-        .win32_manifest = .{ .cwd_relative = "src/windows/zoverlay.manifest" },
+        .win32_manifest = b.path("src/windows/zoverlay.manifest"),
     });
 
     // exe.subsystem = .Windows;
@@ -54,9 +54,11 @@ pub fn build(b: *std.Build) void {
     exe.linkSystemLibrary("comctl32");
     exe.linkSystemLibrary("opengl32");
 
-    exe.addIncludePath(.{ .cwd_relative = "src/windows/" });
+    const windows_include_path = b.path("src/windows/");
+    exe.addIncludePath(windows_include_path);
     exe.addWin32ResourceFile(.{
-        .file = .{ .cwd_relative = "src/windows/zoverlay.rc" },
+        .file = b.path("src/windows/zoverlay.rc"),
+        .include_paths = &.{windows_include_path},
     });
 
     // This declares intent for the executable to be installed into the
