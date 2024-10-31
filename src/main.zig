@@ -113,7 +113,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     try win.report_error();
 
-    if (win.CreateWindowExW(ex_style, window_class.lpszClassName, W("ZOverlay"), style, 50, 50, screen_width - 100, screen_height - 100, null, null, instance, null)) |handle| {
+    if (win.CreateWindowExW(ex_style, window_class.lpszClassName, W("ZOverlay"), style, 0, 0, screen_width - 1, screen_height, null, null, instance, null)) |handle| {
         window_handle = handle;
     } else {
         try win.report_error();
@@ -127,6 +127,10 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         .guidItem = notify_icon_guid,
         .DUMMYUNIONNAME = .{ .uVersion = win.NOTIFYICON_VERSION_4 },
     };
+
+    // If we crashed previously, the shell icon might still be there and we will crash trying to recreate it...
+    // So try to remove it just in case.
+    _ = win.Shell_NotifyIconW(win.NIM_DELETE, &nid);
 
     _ = win.LoadStringW(instance, win.IDS_TRAY_TIP, @ptrCast(&nid.szTip), nid.szTip.len);
 
@@ -320,11 +324,8 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
 
             switch (event) {
                 win.WM_CONTEXTMENU => {
-                    _ = win.SetForegroundWindow(hwnd);
-                    const p = win.POINT{ .x = win.GET_X_LPARAM(wParam), .y = win.GET_Y_LPARAM(wParam) };
-                    // std.log.debug("Pre conversion: {},{}", .{ p.x, p.y });
-                    // _ = win.PhysicalToLogicalPointForPerMonitorDPI(hwnd, &p);
-                    // std.log.debug("Post conversion: {},{}", .{ p.x, p.y });
+                    var p: win.POINT = undefined;
+                    _ = win.GetCursorPos(&p);
                     show_tray_context_menu(hwnd, p);
                 },
 
@@ -336,6 +337,30 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
                     // const x = win.GET_X_LPARAM(wParam);
                     // if (event != win.WM_MOUSEMOVE) std.log.debug("Tray event: {}, x: {}", .{ event, x });
                 },
+            }
+            return 0;
+        },
+
+        win.WM_COMMAND => {
+            if (win.HIWORD(wParam) == 0) { // Menu command
+                const command = win.LOWORD(wParam);
+                switch (command) {
+                    win.IDM_QUIT => {
+                        win.PostQuitMessage(0);
+                    },
+
+                    win.IDM_SETTINGS => {
+                        switch (win.MessageBoxW(hwnd, W("No"), W("Settings"), win.MB_YESNO | win.MB_ICONHAND)) {
+                            win.IDYES => _ = win.MessageBoxW(hwnd, W("OK"), W("OK"), win.MB_OK | win.MB_ICONQUESTION),
+                            win.IDNO => _ = win.MessageBoxW(hwnd, W("YES"), W("NO"), win.MB_OKCANCEL),
+                            else => unreachable,
+                        }
+                    },
+
+                    else => {
+                        std.log.debug("Unknown menu command: {}", .{command});
+                    },
+                }
             }
             return 0;
         },
@@ -375,15 +400,11 @@ fn show_tray_context_menu(hwnd: win.HWND, pos: win.POINT) void {
         if (win.GetSubMenu(menu, 0)) |sub_menu| {
             _ = win.SetForegroundWindow(hwnd);
 
-            std.log.debug("Showing context menu at: {},{}", .{ pos.x, pos.y });
-
             var uflags: win.UINT = win.TPM_RIGHTBUTTON;
             if (win.GetSystemMetrics(.MENUDROPALIGNMENT) != 0) {
                 uflags |= win.TPM_RIGHTALIGN;
-                std.log.debug("Right align", .{});
             } else {
                 uflags |= win.TPM_LEFTALIGN;
-                std.log.debug("Left align", .{});
             }
 
             _ = win.TrackPopupMenuEx(sub_menu, uflags, pos.x, pos.y, hwnd, null);

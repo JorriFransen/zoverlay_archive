@@ -180,6 +180,46 @@ pub const TPM_NOANIMATION = 0x4000;
 pub const TPM_VERNEGANIMATION = 0x2000;
 pub const TPM_VERPOSANIMATION = 0x1000;
 
+pub const MB_ABORTRETRYIGNORE = 0x00000002; // The message box contains three push buttons: Abort, Retry, and Ignore.
+pub const MB_CANCELTRYCONTINUE = 0x00000006; // The message box contains three push buttons: Cancel, Try Again, Continue. Use this message box type instead of MB_ABORTRETRYIGNORE.
+pub const MB_HELP = 0x00004000; // Adds a Help button to the message box. When the user clicks the Help button or presses F1, the system sends a WM_HELP message to the owner.
+pub const MB_OK = 0x00000000; // The message box contains one push button: OK. This is the default.
+pub const MB_OKCANCEL = 0x00000001; // The message box contains two push buttons: OK and Cancel.
+pub const MB_RETRYCANCEL = 0x00000005; // The message box contains two push buttons: Retry and Cancel.
+pub const MB_YESNO = 0x00000004; // The message box contains two push buttons: Yes and No.
+pub const MB_YESNOCANCEL = 0x00000003; // The message box contains three push buttons: Yes, No, and Cancel.
+pub const MB_ICONEXCLAMATION = 0x00000030; // An exclamation-point icon appears in the message box.
+pub const MB_ICONWARNING = 0x00000030; // An exclamation-point icon appears in the message box.
+pub const MB_ICONINFORMATION = 0x00000040; // An icon consisting of a lowercase letter i in a circle appears in the message box.
+pub const MB_ICONASTERISK = 0x00000040; // An icon consisting of a lowercase letter i in a circle appears in the message box.
+pub const MB_ICONQUESTION = 0x00000020; // A question-mark icon appears in the message box. The question-mark message icon is no longer recommended because it does not clearly represent a specific type of message and because the phrasing of a message as a question could apply to any message type. In addition, users can confuse the message symbol question mark with Help information. Therefore, do not use this question mark message symbol in your message boxes. The system continues to support its inclusion only for backward compatibility.
+pub const MB_ICONSTOP = 0x00000010; // A stop-sign icon appears in the message box.
+pub const MB_ICONERROR = 0x00000010; // A stop-sign icon appears in the message box.
+pub const MB_ICONHAND = 0x00000010; // A stop-sign icon appears in the message box.
+pub const MB_DEFBUTTON1 = 0x00000000; // The first button is the default button. MB_DEFBUTTON1 is the default unless MB_DEFBUTTON2, MB_DEFBUTTON3, or MB_DEFBUTTON4 is specified.
+pub const MB_DEFBUTTON2 = 0x00000100; // The second button is the default button.
+pub const MB_DEFBUTTON3 = 0x00000200; // The third button is the default button.
+pub const MB_DEFBUTTON4 = 0x00000300; // The fourth button is the default button.
+pub const MB_APPLMODAL = 0x00000000; // The user must respond to the message box before continuing work in the window identified by the hWnd parameter. However, the user can move to the windows of other threads and work in those windows. Depending on the hierarchy of windows in the application, the user may be able to move to other windows within the thread. All child windows of the parent of the message box are automatically disabled, but pop-up windows are not. MB_APPLMODAL is the default if neither MB_SYSTEMMODAL nor MB_TASKMODAL is specified.
+pub const MB_SYSTEMMODAL = 0x00001000; // Same as MB_APPLMODAL except that the message box has the WS_EX_TOPMOST style. Use system-modal message boxes to notify the user of serious, potentially damaging errors that require immediate attention (for example, running out of memory). This flag has no effect on the user's ability to interact with windows other than those associated with hWnd.
+pub const MB_TASKMODAL = 0x00002000; // Same as MB_APPLMODAL except that all the top-level windows belonging to the current thread are disabled if the hWnd parameter is NULL. Use this flag when the calling application or library does not have a window handle available but still needs to prevent input to other windows in the calling thread without suspending other threads.
+pub const MB_DEFAULT_DESKTOP_ONLY = 0x00020000; // Same as desktop of the interactive window station. For more information, see Window Stations. If the current input desktop is not the default desktop, MessageBox does not return until the user switches to the default desktop.
+pub const MB_RIGHT = 0x00080000; // The text is right-justified.
+pub const MB_RTLREADING = 0x00100000; // Displays message and caption text using right-to-left reading order on Hebrew and Arabic systems.
+pub const MB_SETFOREGROUND = 0x00010000; // The message box becomes the foreground window. Internally, the system calls the SetForegroundWindow function for the message box.
+pub const MB_TOPMOST = 0x00040000; // The message box is created with the WS_EX_TOPMOST window style.
+pub const MB_SERVICE_NOTIFICATION = 0x00200000; // The caller is a service notifying the user of an event. The function displays a message box on the current active desktop, even if there is no user logged on to the computer. Terminal Services: If the calling thread has an impersonation token, the function directs the message box to the session specified in the impersonation token. If this flag is set, the hWnd parameter must be NULL. This is so that the message box can appear on a desktop other than the desktop corresponding to the hWnd. For information on security considerations in regard to using this flag, see Interactive Services. In particular, be aware that this flag can produce interactive content on a locked desktop and should therefore be used for only a very limited set of scenarios, such as resource exhaustion.
+
+pub const IDABORT = 3; // The Abort button was selected.
+pub const IDCANCEL = 2; // The Cancel button was selected.
+pub const IDCONTINUE = 11; // The Continue button was selected.
+pub const IDIGNORE = 5; // The Ignore button was selected.
+pub const IDNO = 7; // The No button was selected.
+pub const IDOK = 1; // The OK button was selected.
+pub const IDRETRY = 4; // The Retry button was selected.
+pub const IDTRYAGAIN = 10; // The Try Again button was selected.
+pub const IDYES = 6; // The Yes button was selected.
+
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
 pub extern "kernel32" fn FreeLibrary(hLibModule: ?HMODULE) callconv(.C) BOOL;
@@ -222,6 +262,10 @@ pub extern "user32" fn GetMenu(hWnd: HWND) callconv(.C) ?HMENU;
 pub extern "user32" fn DestroyMenu(hMenu: HMENU) callconv(.C) BOOL;
 pub extern "user32" fn GetSubMenu(hMenu: HMENU, nPos: c_int) callconv(.C) ?HMENU;
 pub extern "user32" fn TrackPopupMenuEx(hMenu: HMENU, uFlags: UINT, x: c_int, y: c_int, hwnd: HWND, lptpm: ?LPTPMPARAMS) callconv(.C) BOOL;
+pub extern "user32" fn ClientToScreen(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
+pub extern "user32" fn ScreenToClient(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
+pub extern "user32" fn GetCursorPos(lpPoint: LPPOINT) callconv(.C) BOOL;
+pub extern "user32" fn MessageBoxW(hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
 // pub extern "user32" fn LogicalToPhysicalPointForPerMonitorDPI(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
 // pub extern "user32" fn PhysicalToLogicalPointForPerMonitorDPI(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
 pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
