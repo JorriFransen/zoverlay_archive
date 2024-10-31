@@ -324,9 +324,7 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
 
             switch (event) {
                 win.WM_CONTEXTMENU => {
-                    var p: win.POINT = undefined;
-                    _ = win.GetCursorPos(&p);
-                    show_tray_context_menu(hwnd, p);
+                    show_tray_context_menu(hwnd, win.POINT{ .x = win.LOWORD(wParam), .y = win.HIWORD(wParam) });
                 },
 
                 win.NIN_SELECT => {
@@ -350,10 +348,11 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
                     },
 
                     win.IDM_SETTINGS => {
-                        switch (win.MessageBoxW(hwnd, W("No"), W("Settings"), win.MB_YESNO | win.MB_ICONHAND)) {
+                        const rsp = win.MessageBoxW(hwnd, W("No"), W("Settings"), win.MB_YESNO | win.MB_ICONHAND);
+                        switch (rsp) {
                             win.IDYES => _ = win.MessageBoxW(hwnd, W("OK"), W("OK"), win.MB_OK | win.MB_ICONQUESTION),
                             win.IDNO => _ = win.MessageBoxW(hwnd, W("YES"), W("NO"), win.MB_OKCANCEL),
-                            else => unreachable,
+                            else => std.log.debug("Unexpected result from messagebox: {}", .{rsp}),
                         }
                     },
 

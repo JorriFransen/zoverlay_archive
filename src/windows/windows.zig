@@ -266,6 +266,7 @@ pub extern "user32" fn ClientToScreen(hWnd: HWND, lpPoint: LPPOINT) callconv(.C)
 pub extern "user32" fn ScreenToClient(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
 pub extern "user32" fn GetCursorPos(lpPoint: LPPOINT) callconv(.C) BOOL;
 pub extern "user32" fn MessageBoxW(hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
+pub extern "user32" fn ShellMessageBoxW(hAppInst: ?HINSTANCE, hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
 // pub extern "user32" fn LogicalToPhysicalPointForPerMonitorDPI(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
 // pub extern "user32" fn PhysicalToLogicalPointForPerMonitorDPI(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
 pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;

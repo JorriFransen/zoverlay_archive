@@ -36,6 +36,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
         .link_libc = true,
+        .win32_manifest = .{ .cwd_relative = "src/windows/zoverlay.manifest" },
     });
 
     // exe.subsystem = .Windows;
