@@ -14,8 +14,8 @@ const irsdk = @import("irsdk.zig");
 
 const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
-var window_width: i64 = undefined;
-var window_height: i64 = undefined;
+var window_width: c_int = undefined;
+var window_height: c_int = undefined;
 
 const bar_width = 50;
 var bar_offset: i32 = 0;
@@ -47,6 +47,8 @@ var nid = win.NOTIFYICONDATAW{
     .guidItem = win.GUID.init("3aa4079d-a9fe-4ebe-bede-686ea4077cdf"),
     .DUMMYUNIONNAME = .{ .uVersion = win.NOTIFYICON_VERSION_4 },
 };
+
+var gl_context: ?win.HGLRC = null;
 
 pub export fn wWinMain(instance: win.HINSTANCE, prev_instance: ?win.HINSTANCE, cmd_line: win.PWSTR, cmd_show: win.INT) callconv(.C) win.INT {
     _ = prev_instance;
@@ -178,12 +180,11 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     const attribs = [_]c_int{
         wgl.CONTEXT_MAJOR_VERSION_ARB, 4,
-        wgl.CONTEXT_MINOR_VERSION_ARB, 1,
+        wgl.CONTEXT_MINOR_VERSION_ARB, 3,
         wgl.CONTEXT_PROFILE_MASK_ARB,  wgl.CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB,
         0,                             0,
     };
 
-    var gl_context: win.HGLRC = undefined;
     if (wgl.createContextAttribsARB(dc, null, @ptrCast(&attribs))) |context| {
         gl_context = context;
     } else {
@@ -199,6 +200,14 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     try gl.load_procs(gl_lib);
     try win.report_error();
+
+    gl.enable(gl.DEBUG_OUTPUT);
+    gl.debugMessageCallback(gl_debug_callback, null);
+
+    // First time WM_SIZE is send there is no gl context yet, so foce the resize now
+    std.debug.assert(window_width == screen_width);
+    std.debug.assert(window_height == screen_height);
+    handle_window_resize(window_width, window_height);
 
     var profile: gl.GLint = undefined;
     gl.getIntegerv(gl.CONTEXT_PROFILE_MASK, &profile);
@@ -284,11 +293,14 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
 
     switch (uMsg) {
         win.WM_SIZE => {
-            const new_size: packed struct { height: win.WORD, width: win.WORD, pad: win.DWORD } = @bitCast(lParam);
+            window_width = win.LOWORD(lParam);
+            window_height = win.HIWORD(lParam);
 
-            window_width = new_size.width;
-            window_height = new_size.height;
+            std.log.debug("Resized window to: {},{}", .{ window_width, window_height });
 
+            if (gl_context != null) {
+                handle_window_resize(window_width, window_height);
+            }
             return 1;
         },
 
@@ -360,6 +372,14 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
     }
 }
 
+fn handle_window_resize(width: c_int, height: c_int) void {
+    gl.viewport(0, 0, width, height);
+    gl.matrixMode(gl.PROJECTION);
+    gl.loadIdentity();
+    gl.ortho(0, @floatFromInt(width), 0, @floatFromInt(height), -1, 1);
+    gl.matrixMode(gl.MODELVIEW);
+}
+
 fn show_tray_context_menu(hwnd: win.HWND, pos: win.POINT) void {
     if (win.LoadMenuW(g_instance, win.MAKEINTRESOURCEW(win.IDC_TRAY_CONTEXT_MENU))) |menu| {
         defer _ = win.DestroyMenu(menu);
@@ -382,17 +402,25 @@ fn show_tray_context_menu(hwnd: win.HWND, pos: win.POINT) void {
 }
 
 pub fn draw(hwnd: win.HWND) !void {
-    gl.clearColor(0, 0, 0, 0.2);
+    gl.clearColor(0, 0, 0, 0.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // gl.begin(gl.TRIANGLES);
-    // gl.color4f(1.0, 0.0, 0.0, 0.8);
-    // gl.vertex2f(0, 1);
-    // gl.color3f(0.0, 1.0, 0.0);
-    // gl.vertex2f(0.87, -0.5);
-    // gl.color3f(0.0, 0.0, 1.0);
-    // gl.vertex2f(-0.87, -0.5);
-    // gl.end();
+    const wwidth = @as(gl.GLfloat, @floatFromInt(window_width));
+    const wheight = @as(gl.GLfloat, @floatFromInt(window_height));
+
+    gl.loadIdentity();
+
+    gl.enable(gl.LINE_SMOOTH);
+    gl.lineWidth(10);
+
+    gl.begin(gl.LINES);
+    {
+        gl.vertex2f(wwidth * 0.1, wheight * 0.4);
+        gl.vertex2f(wwidth * 0.9, wheight * 0.6);
+    }
+    gl.end();
+
+    gl.flush();
 
     const dc = win.GetDC(hwnd);
     defer _ = win.ReleaseDC(hwnd, dc);
@@ -430,7 +458,7 @@ pub fn draw(hwnd: win.HWND) !void {
     //
     // const throttlestr = try std.fmt.allocPrintZ(frame_allocator, "throttle: {d}%", .{@round(throttle_percentage.* * 100)});
     // rl.DrawText(throttlestr.ptr, bar_offset, text_y_pos, text_size, rl.GREEN);
-    // text_y_pos += text_size;
+    // text_y_pos += text_size;/
     //
     // rl.EndDrawing();
 }
@@ -443,6 +471,22 @@ pub fn draw(hwnd: win.HWND) !void {
 //
 //     bar_offset += bar_width;
 // }
+
+fn gl_debug_callback(source: gl.GLenum, msg_type: gl.GLenum, id: gl.GLuint, severity: gl.GLenum, length: gl.GLsizei, message: [*:0]const gl.GLchar, userParam: ?*const anyopaque) callconv(.C) void {
+    _ = source;
+    _ = id;
+    _ = length;
+    _ = userParam;
+
+    std.log.debug("GL DEBUG CALLBACK: {s} type = 0x{x}, severity = 0x{x}, message = \"{s}\"", .{
+        if (msg_type == gl.DEBUG_TYPE_ERROR) "** GL ERROR **" else "",
+        msg_type,
+        severity,
+        message,
+    });
+
+    @panic("GL error");
+}
 
 test {
     std.testing.refAllDeclsRecursive(@This());

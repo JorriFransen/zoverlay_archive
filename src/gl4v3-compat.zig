@@ -5,14 +5,14 @@
 
 //
 // Generation parameters:
-// API:        GL_VERSION_4_1
+// API:        GL_VERSION_4_3
 // Profile:    compat
 // Extensions: 
 //
 
 //
 // This file was generated with the following command line:
-// generator C:\Users\jorri\Desktop\zig-opengl\bin\Debug\net7.0\generator.dll .\OpenGL-Registry\xml\gl.xml gl4v1-compat.zig GL_VERSION_4_1
+// generator C:\Users\jorri\Desktop\zig-opengl\bin\Debug\net7.0\generator.dll .\OpenGL-Registry\xml\gl.xml gl4v3-compat.zig GL_VERSION_4_3
 //
 
 const std = @import("std");
@@ -1433,6 +1433,376 @@ pub const VIEWPORT_BOUNDS_RANGE = 0x825D;
 pub const LAYER_PROVOKING_VERTEX = 0x825E;
 pub const VIEWPORT_INDEX_PROVOKING_VERTEX = 0x825F;
 pub const UNDEFINED_VERTEX = 0x8260;
+pub const COPY_READ_BUFFER_BINDING = 0x8F36;
+pub const COPY_WRITE_BUFFER_BINDING = 0x8F37;
+pub const TRANSFORM_FEEDBACK_ACTIVE = 0x8E24;
+pub const TRANSFORM_FEEDBACK_PAUSED = 0x8E23;
+pub const UNPACK_COMPRESSED_BLOCK_WIDTH = 0x9127;
+pub const UNPACK_COMPRESSED_BLOCK_HEIGHT = 0x9128;
+pub const UNPACK_COMPRESSED_BLOCK_DEPTH = 0x9129;
+pub const UNPACK_COMPRESSED_BLOCK_SIZE = 0x912A;
+pub const PACK_COMPRESSED_BLOCK_WIDTH = 0x912B;
+pub const PACK_COMPRESSED_BLOCK_HEIGHT = 0x912C;
+pub const PACK_COMPRESSED_BLOCK_DEPTH = 0x912D;
+pub const PACK_COMPRESSED_BLOCK_SIZE = 0x912E;
+pub const NUM_SAMPLE_COUNTS = 0x9380;
+pub const MIN_MAP_BUFFER_ALIGNMENT = 0x90BC;
+pub const ATOMIC_COUNTER_BUFFER = 0x92C0;
+pub const ATOMIC_COUNTER_BUFFER_BINDING = 0x92C1;
+pub const ATOMIC_COUNTER_BUFFER_START = 0x92C2;
+pub const ATOMIC_COUNTER_BUFFER_SIZE = 0x92C3;
+pub const ATOMIC_COUNTER_BUFFER_DATA_SIZE = 0x92C4;
+pub const ATOMIC_COUNTER_BUFFER_ACTIVE_ATOMIC_COUNTERS = 0x92C5;
+pub const ATOMIC_COUNTER_BUFFER_ACTIVE_ATOMIC_COUNTER_INDICES = 0x92C6;
+pub const ATOMIC_COUNTER_BUFFER_REFERENCED_BY_VERTEX_SHADER = 0x92C7;
+pub const ATOMIC_COUNTER_BUFFER_REFERENCED_BY_TESS_CONTROL_SHADER = 0x92C8;
+pub const ATOMIC_COUNTER_BUFFER_REFERENCED_BY_TESS_EVALUATION_SHADER = 0x92C9;
+pub const ATOMIC_COUNTER_BUFFER_REFERENCED_BY_GEOMETRY_SHADER = 0x92CA;
+pub const ATOMIC_COUNTER_BUFFER_REFERENCED_BY_FRAGMENT_SHADER = 0x92CB;
+pub const MAX_VERTEX_ATOMIC_COUNTER_BUFFERS = 0x92CC;
+pub const MAX_TESS_CONTROL_ATOMIC_COUNTER_BUFFERS = 0x92CD;
+pub const MAX_TESS_EVALUATION_ATOMIC_COUNTER_BUFFERS = 0x92CE;
+pub const MAX_GEOMETRY_ATOMIC_COUNTER_BUFFERS = 0x92CF;
+pub const MAX_FRAGMENT_ATOMIC_COUNTER_BUFFERS = 0x92D0;
+pub const MAX_COMBINED_ATOMIC_COUNTER_BUFFERS = 0x92D1;
+pub const MAX_VERTEX_ATOMIC_COUNTERS = 0x92D2;
+pub const MAX_TESS_CONTROL_ATOMIC_COUNTERS = 0x92D3;
+pub const MAX_TESS_EVALUATION_ATOMIC_COUNTERS = 0x92D4;
+pub const MAX_GEOMETRY_ATOMIC_COUNTERS = 0x92D5;
+pub const MAX_FRAGMENT_ATOMIC_COUNTERS = 0x92D6;
+pub const MAX_COMBINED_ATOMIC_COUNTERS = 0x92D7;
+pub const MAX_ATOMIC_COUNTER_BUFFER_SIZE = 0x92D8;
+pub const MAX_ATOMIC_COUNTER_BUFFER_BINDINGS = 0x92DC;
+pub const ACTIVE_ATOMIC_COUNTER_BUFFERS = 0x92D9;
+pub const UNIFORM_ATOMIC_COUNTER_BUFFER_INDEX = 0x92DA;
+pub const UNSIGNED_INT_ATOMIC_COUNTER = 0x92DB;
+pub const VERTEX_ATTRIB_ARRAY_BARRIER_BIT = 0x00000001;
+pub const ELEMENT_ARRAY_BARRIER_BIT = 0x00000002;
+pub const UNIFORM_BARRIER_BIT = 0x00000004;
+pub const TEXTURE_FETCH_BARRIER_BIT = 0x00000008;
+pub const SHADER_IMAGE_ACCESS_BARRIER_BIT = 0x00000020;
+pub const COMMAND_BARRIER_BIT = 0x00000040;
+pub const PIXEL_BUFFER_BARRIER_BIT = 0x00000080;
+pub const TEXTURE_UPDATE_BARRIER_BIT = 0x00000100;
+pub const BUFFER_UPDATE_BARRIER_BIT = 0x00000200;
+pub const FRAMEBUFFER_BARRIER_BIT = 0x00000400;
+pub const TRANSFORM_FEEDBACK_BARRIER_BIT = 0x00000800;
+pub const ATOMIC_COUNTER_BARRIER_BIT = 0x00001000;
+pub const ALL_BARRIER_BITS = 0xFFFFFFFF;
+pub const MAX_IMAGE_UNITS = 0x8F38;
+pub const MAX_COMBINED_IMAGE_UNITS_AND_FRAGMENT_OUTPUTS = 0x8F39;
+pub const IMAGE_BINDING_NAME = 0x8F3A;
+pub const IMAGE_BINDING_LEVEL = 0x8F3B;
+pub const IMAGE_BINDING_LAYERED = 0x8F3C;
+pub const IMAGE_BINDING_LAYER = 0x8F3D;
+pub const IMAGE_BINDING_ACCESS = 0x8F3E;
+pub const IMAGE_1D = 0x904C;
+pub const IMAGE_2D = 0x904D;
+pub const IMAGE_3D = 0x904E;
+pub const IMAGE_2D_RECT = 0x904F;
+pub const IMAGE_CUBE = 0x9050;
+pub const IMAGE_BUFFER = 0x9051;
+pub const IMAGE_1D_ARRAY = 0x9052;
+pub const IMAGE_2D_ARRAY = 0x9053;
+pub const IMAGE_CUBE_MAP_ARRAY = 0x9054;
+pub const IMAGE_2D_MULTISAMPLE = 0x9055;
+pub const IMAGE_2D_MULTISAMPLE_ARRAY = 0x9056;
+pub const INT_IMAGE_1D = 0x9057;
+pub const INT_IMAGE_2D = 0x9058;
+pub const INT_IMAGE_3D = 0x9059;
+pub const INT_IMAGE_2D_RECT = 0x905A;
+pub const INT_IMAGE_CUBE = 0x905B;
+pub const INT_IMAGE_BUFFER = 0x905C;
+pub const INT_IMAGE_1D_ARRAY = 0x905D;
+pub const INT_IMAGE_2D_ARRAY = 0x905E;
+pub const INT_IMAGE_CUBE_MAP_ARRAY = 0x905F;
+pub const INT_IMAGE_2D_MULTISAMPLE = 0x9060;
+pub const INT_IMAGE_2D_MULTISAMPLE_ARRAY = 0x9061;
+pub const UNSIGNED_INT_IMAGE_1D = 0x9062;
+pub const UNSIGNED_INT_IMAGE_2D = 0x9063;
+pub const UNSIGNED_INT_IMAGE_3D = 0x9064;
+pub const UNSIGNED_INT_IMAGE_2D_RECT = 0x9065;
+pub const UNSIGNED_INT_IMAGE_CUBE = 0x9066;
+pub const UNSIGNED_INT_IMAGE_BUFFER = 0x9067;
+pub const UNSIGNED_INT_IMAGE_1D_ARRAY = 0x9068;
+pub const UNSIGNED_INT_IMAGE_2D_ARRAY = 0x9069;
+pub const UNSIGNED_INT_IMAGE_CUBE_MAP_ARRAY = 0x906A;
+pub const UNSIGNED_INT_IMAGE_2D_MULTISAMPLE = 0x906B;
+pub const UNSIGNED_INT_IMAGE_2D_MULTISAMPLE_ARRAY = 0x906C;
+pub const MAX_IMAGE_SAMPLES = 0x906D;
+pub const IMAGE_BINDING_FORMAT = 0x906E;
+pub const IMAGE_FORMAT_COMPATIBILITY_TYPE = 0x90C7;
+pub const IMAGE_FORMAT_COMPATIBILITY_BY_SIZE = 0x90C8;
+pub const IMAGE_FORMAT_COMPATIBILITY_BY_CLASS = 0x90C9;
+pub const MAX_VERTEX_IMAGE_UNIFORMS = 0x90CA;
+pub const MAX_TESS_CONTROL_IMAGE_UNIFORMS = 0x90CB;
+pub const MAX_TESS_EVALUATION_IMAGE_UNIFORMS = 0x90CC;
+pub const MAX_GEOMETRY_IMAGE_UNIFORMS = 0x90CD;
+pub const MAX_FRAGMENT_IMAGE_UNIFORMS = 0x90CE;
+pub const MAX_COMBINED_IMAGE_UNIFORMS = 0x90CF;
+pub const COMPRESSED_RGBA_BPTC_UNORM = 0x8E8C;
+pub const COMPRESSED_SRGB_ALPHA_BPTC_UNORM = 0x8E8D;
+pub const COMPRESSED_RGB_BPTC_SIGNED_FLOAT = 0x8E8E;
+pub const COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT = 0x8E8F;
+pub const TEXTURE_IMMUTABLE_FORMAT = 0x912F;
+pub const NUM_SHADING_LANGUAGE_VERSIONS = 0x82E9;
+pub const VERTEX_ATTRIB_ARRAY_LONG = 0x874E;
+pub const COMPRESSED_RGB8_ETC2 = 0x9274;
+pub const COMPRESSED_SRGB8_ETC2 = 0x9275;
+pub const COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2 = 0x9276;
+pub const COMPRESSED_SRGB8_PUNCHTHROUGH_ALPHA1_ETC2 = 0x9277;
+pub const COMPRESSED_RGBA8_ETC2_EAC = 0x9278;
+pub const COMPRESSED_SRGB8_ALPHA8_ETC2_EAC = 0x9279;
+pub const COMPRESSED_R11_EAC = 0x9270;
+pub const COMPRESSED_SIGNED_R11_EAC = 0x9271;
+pub const COMPRESSED_RG11_EAC = 0x9272;
+pub const COMPRESSED_SIGNED_RG11_EAC = 0x9273;
+pub const PRIMITIVE_RESTART_FIXED_INDEX = 0x8D69;
+pub const ANY_SAMPLES_PASSED_CONSERVATIVE = 0x8D6A;
+pub const MAX_ELEMENT_INDEX = 0x8D6B;
+pub const COMPUTE_SHADER = 0x91B9;
+pub const MAX_COMPUTE_UNIFORM_BLOCKS = 0x91BB;
+pub const MAX_COMPUTE_TEXTURE_IMAGE_UNITS = 0x91BC;
+pub const MAX_COMPUTE_IMAGE_UNIFORMS = 0x91BD;
+pub const MAX_COMPUTE_SHARED_MEMORY_SIZE = 0x8262;
+pub const MAX_COMPUTE_UNIFORM_COMPONENTS = 0x8263;
+pub const MAX_COMPUTE_ATOMIC_COUNTER_BUFFERS = 0x8264;
+pub const MAX_COMPUTE_ATOMIC_COUNTERS = 0x8265;
+pub const MAX_COMBINED_COMPUTE_UNIFORM_COMPONENTS = 0x8266;
+pub const MAX_COMPUTE_WORK_GROUP_INVOCATIONS = 0x90EB;
+pub const MAX_COMPUTE_WORK_GROUP_COUNT = 0x91BE;
+pub const MAX_COMPUTE_WORK_GROUP_SIZE = 0x91BF;
+pub const COMPUTE_WORK_GROUP_SIZE = 0x8267;
+pub const UNIFORM_BLOCK_REFERENCED_BY_COMPUTE_SHADER = 0x90EC;
+pub const ATOMIC_COUNTER_BUFFER_REFERENCED_BY_COMPUTE_SHADER = 0x90ED;
+pub const DISPATCH_INDIRECT_BUFFER = 0x90EE;
+pub const DISPATCH_INDIRECT_BUFFER_BINDING = 0x90EF;
+pub const COMPUTE_SHADER_BIT = 0x00000020;
+pub const DEBUG_OUTPUT_SYNCHRONOUS = 0x8242;
+pub const DEBUG_NEXT_LOGGED_MESSAGE_LENGTH = 0x8243;
+pub const DEBUG_CALLBACK_FUNCTION = 0x8244;
+pub const DEBUG_CALLBACK_USER_PARAM = 0x8245;
+pub const DEBUG_SOURCE_API = 0x8246;
+pub const DEBUG_SOURCE_WINDOW_SYSTEM = 0x8247;
+pub const DEBUG_SOURCE_SHADER_COMPILER = 0x8248;
+pub const DEBUG_SOURCE_THIRD_PARTY = 0x8249;
+pub const DEBUG_SOURCE_APPLICATION = 0x824A;
+pub const DEBUG_SOURCE_OTHER = 0x824B;
+pub const DEBUG_TYPE_ERROR = 0x824C;
+pub const DEBUG_TYPE_DEPRECATED_BEHAVIOR = 0x824D;
+pub const DEBUG_TYPE_UNDEFINED_BEHAVIOR = 0x824E;
+pub const DEBUG_TYPE_PORTABILITY = 0x824F;
+pub const DEBUG_TYPE_PERFORMANCE = 0x8250;
+pub const DEBUG_TYPE_OTHER = 0x8251;
+pub const MAX_DEBUG_MESSAGE_LENGTH = 0x9143;
+pub const MAX_DEBUG_LOGGED_MESSAGES = 0x9144;
+pub const DEBUG_LOGGED_MESSAGES = 0x9145;
+pub const DEBUG_SEVERITY_HIGH = 0x9146;
+pub const DEBUG_SEVERITY_MEDIUM = 0x9147;
+pub const DEBUG_SEVERITY_LOW = 0x9148;
+pub const DEBUG_TYPE_MARKER = 0x8268;
+pub const DEBUG_TYPE_PUSH_GROUP = 0x8269;
+pub const DEBUG_TYPE_POP_GROUP = 0x826A;
+pub const DEBUG_SEVERITY_NOTIFICATION = 0x826B;
+pub const MAX_DEBUG_GROUP_STACK_DEPTH = 0x826C;
+pub const DEBUG_GROUP_STACK_DEPTH = 0x826D;
+pub const BUFFER = 0x82E0;
+pub const SHADER = 0x82E1;
+pub const PROGRAM = 0x82E2;
+pub const QUERY = 0x82E3;
+pub const PROGRAM_PIPELINE = 0x82E4;
+pub const SAMPLER = 0x82E6;
+pub const MAX_LABEL_LENGTH = 0x82E8;
+pub const DEBUG_OUTPUT = 0x92E0;
+pub const CONTEXT_FLAG_DEBUG_BIT = 0x00000002;
+pub const MAX_UNIFORM_LOCATIONS = 0x826E;
+pub const FRAMEBUFFER_DEFAULT_WIDTH = 0x9310;
+pub const FRAMEBUFFER_DEFAULT_HEIGHT = 0x9311;
+pub const FRAMEBUFFER_DEFAULT_LAYERS = 0x9312;
+pub const FRAMEBUFFER_DEFAULT_SAMPLES = 0x9313;
+pub const FRAMEBUFFER_DEFAULT_FIXED_SAMPLE_LOCATIONS = 0x9314;
+pub const MAX_FRAMEBUFFER_WIDTH = 0x9315;
+pub const MAX_FRAMEBUFFER_HEIGHT = 0x9316;
+pub const MAX_FRAMEBUFFER_LAYERS = 0x9317;
+pub const MAX_FRAMEBUFFER_SAMPLES = 0x9318;
+pub const INTERNALFORMAT_SUPPORTED = 0x826F;
+pub const INTERNALFORMAT_PREFERRED = 0x8270;
+pub const INTERNALFORMAT_RED_SIZE = 0x8271;
+pub const INTERNALFORMAT_GREEN_SIZE = 0x8272;
+pub const INTERNALFORMAT_BLUE_SIZE = 0x8273;
+pub const INTERNALFORMAT_ALPHA_SIZE = 0x8274;
+pub const INTERNALFORMAT_DEPTH_SIZE = 0x8275;
+pub const INTERNALFORMAT_STENCIL_SIZE = 0x8276;
+pub const INTERNALFORMAT_SHARED_SIZE = 0x8277;
+pub const INTERNALFORMAT_RED_TYPE = 0x8278;
+pub const INTERNALFORMAT_GREEN_TYPE = 0x8279;
+pub const INTERNALFORMAT_BLUE_TYPE = 0x827A;
+pub const INTERNALFORMAT_ALPHA_TYPE = 0x827B;
+pub const INTERNALFORMAT_DEPTH_TYPE = 0x827C;
+pub const INTERNALFORMAT_STENCIL_TYPE = 0x827D;
+pub const MAX_WIDTH = 0x827E;
+pub const MAX_HEIGHT = 0x827F;
+pub const MAX_DEPTH = 0x8280;
+pub const MAX_LAYERS = 0x8281;
+pub const MAX_COMBINED_DIMENSIONS = 0x8282;
+pub const COLOR_COMPONENTS = 0x8283;
+pub const DEPTH_COMPONENTS = 0x8284;
+pub const STENCIL_COMPONENTS = 0x8285;
+pub const COLOR_RENDERABLE = 0x8286;
+pub const DEPTH_RENDERABLE = 0x8287;
+pub const STENCIL_RENDERABLE = 0x8288;
+pub const FRAMEBUFFER_RENDERABLE = 0x8289;
+pub const FRAMEBUFFER_RENDERABLE_LAYERED = 0x828A;
+pub const FRAMEBUFFER_BLEND = 0x828B;
+pub const READ_PIXELS = 0x828C;
+pub const READ_PIXELS_FORMAT = 0x828D;
+pub const READ_PIXELS_TYPE = 0x828E;
+pub const TEXTURE_IMAGE_FORMAT = 0x828F;
+pub const TEXTURE_IMAGE_TYPE = 0x8290;
+pub const GET_TEXTURE_IMAGE_FORMAT = 0x8291;
+pub const GET_TEXTURE_IMAGE_TYPE = 0x8292;
+pub const MIPMAP = 0x8293;
+pub const MANUAL_GENERATE_MIPMAP = 0x8294;
+pub const AUTO_GENERATE_MIPMAP = 0x8295;
+pub const COLOR_ENCODING = 0x8296;
+pub const SRGB_READ = 0x8297;
+pub const SRGB_WRITE = 0x8298;
+pub const FILTER = 0x829A;
+pub const VERTEX_TEXTURE = 0x829B;
+pub const TESS_CONTROL_TEXTURE = 0x829C;
+pub const TESS_EVALUATION_TEXTURE = 0x829D;
+pub const GEOMETRY_TEXTURE = 0x829E;
+pub const FRAGMENT_TEXTURE = 0x829F;
+pub const COMPUTE_TEXTURE = 0x82A0;
+pub const TEXTURE_SHADOW = 0x82A1;
+pub const TEXTURE_GATHER = 0x82A2;
+pub const TEXTURE_GATHER_SHADOW = 0x82A3;
+pub const SHADER_IMAGE_LOAD = 0x82A4;
+pub const SHADER_IMAGE_STORE = 0x82A5;
+pub const SHADER_IMAGE_ATOMIC = 0x82A6;
+pub const IMAGE_TEXEL_SIZE = 0x82A7;
+pub const IMAGE_COMPATIBILITY_CLASS = 0x82A8;
+pub const IMAGE_PIXEL_FORMAT = 0x82A9;
+pub const IMAGE_PIXEL_TYPE = 0x82AA;
+pub const SIMULTANEOUS_TEXTURE_AND_DEPTH_TEST = 0x82AC;
+pub const SIMULTANEOUS_TEXTURE_AND_STENCIL_TEST = 0x82AD;
+pub const SIMULTANEOUS_TEXTURE_AND_DEPTH_WRITE = 0x82AE;
+pub const SIMULTANEOUS_TEXTURE_AND_STENCIL_WRITE = 0x82AF;
+pub const TEXTURE_COMPRESSED_BLOCK_WIDTH = 0x82B1;
+pub const TEXTURE_COMPRESSED_BLOCK_HEIGHT = 0x82B2;
+pub const TEXTURE_COMPRESSED_BLOCK_SIZE = 0x82B3;
+pub const CLEAR_BUFFER = 0x82B4;
+pub const TEXTURE_VIEW = 0x82B5;
+pub const VIEW_COMPATIBILITY_CLASS = 0x82B6;
+pub const FULL_SUPPORT = 0x82B7;
+pub const CAVEAT_SUPPORT = 0x82B8;
+pub const IMAGE_CLASS_4_X_32 = 0x82B9;
+pub const IMAGE_CLASS_2_X_32 = 0x82BA;
+pub const IMAGE_CLASS_1_X_32 = 0x82BB;
+pub const IMAGE_CLASS_4_X_16 = 0x82BC;
+pub const IMAGE_CLASS_2_X_16 = 0x82BD;
+pub const IMAGE_CLASS_1_X_16 = 0x82BE;
+pub const IMAGE_CLASS_4_X_8 = 0x82BF;
+pub const IMAGE_CLASS_2_X_8 = 0x82C0;
+pub const IMAGE_CLASS_1_X_8 = 0x82C1;
+pub const IMAGE_CLASS_11_11_10 = 0x82C2;
+pub const IMAGE_CLASS_10_10_10_2 = 0x82C3;
+pub const VIEW_CLASS_128_BITS = 0x82C4;
+pub const VIEW_CLASS_96_BITS = 0x82C5;
+pub const VIEW_CLASS_64_BITS = 0x82C6;
+pub const VIEW_CLASS_48_BITS = 0x82C7;
+pub const VIEW_CLASS_32_BITS = 0x82C8;
+pub const VIEW_CLASS_24_BITS = 0x82C9;
+pub const VIEW_CLASS_16_BITS = 0x82CA;
+pub const VIEW_CLASS_8_BITS = 0x82CB;
+pub const VIEW_CLASS_S3TC_DXT1_RGB = 0x82CC;
+pub const VIEW_CLASS_S3TC_DXT1_RGBA = 0x82CD;
+pub const VIEW_CLASS_S3TC_DXT3_RGBA = 0x82CE;
+pub const VIEW_CLASS_S3TC_DXT5_RGBA = 0x82CF;
+pub const VIEW_CLASS_RGTC1_RED = 0x82D0;
+pub const VIEW_CLASS_RGTC2_RG = 0x82D1;
+pub const VIEW_CLASS_BPTC_UNORM = 0x82D2;
+pub const VIEW_CLASS_BPTC_FLOAT = 0x82D3;
+pub const UNIFORM = 0x92E1;
+pub const UNIFORM_BLOCK = 0x92E2;
+pub const PROGRAM_INPUT = 0x92E3;
+pub const PROGRAM_OUTPUT = 0x92E4;
+pub const BUFFER_VARIABLE = 0x92E5;
+pub const SHADER_STORAGE_BLOCK = 0x92E6;
+pub const VERTEX_SUBROUTINE = 0x92E8;
+pub const TESS_CONTROL_SUBROUTINE = 0x92E9;
+pub const TESS_EVALUATION_SUBROUTINE = 0x92EA;
+pub const GEOMETRY_SUBROUTINE = 0x92EB;
+pub const FRAGMENT_SUBROUTINE = 0x92EC;
+pub const COMPUTE_SUBROUTINE = 0x92ED;
+pub const VERTEX_SUBROUTINE_UNIFORM = 0x92EE;
+pub const TESS_CONTROL_SUBROUTINE_UNIFORM = 0x92EF;
+pub const TESS_EVALUATION_SUBROUTINE_UNIFORM = 0x92F0;
+pub const GEOMETRY_SUBROUTINE_UNIFORM = 0x92F1;
+pub const FRAGMENT_SUBROUTINE_UNIFORM = 0x92F2;
+pub const COMPUTE_SUBROUTINE_UNIFORM = 0x92F3;
+pub const TRANSFORM_FEEDBACK_VARYING = 0x92F4;
+pub const ACTIVE_RESOURCES = 0x92F5;
+pub const MAX_NAME_LENGTH = 0x92F6;
+pub const MAX_NUM_ACTIVE_VARIABLES = 0x92F7;
+pub const MAX_NUM_COMPATIBLE_SUBROUTINES = 0x92F8;
+pub const NAME_LENGTH = 0x92F9;
+pub const TYPE = 0x92FA;
+pub const ARRAY_SIZE = 0x92FB;
+pub const OFFSET = 0x92FC;
+pub const BLOCK_INDEX = 0x92FD;
+pub const ARRAY_STRIDE = 0x92FE;
+pub const MATRIX_STRIDE = 0x92FF;
+pub const IS_ROW_MAJOR = 0x9300;
+pub const ATOMIC_COUNTER_BUFFER_INDEX = 0x9301;
+pub const BUFFER_BINDING = 0x9302;
+pub const BUFFER_DATA_SIZE = 0x9303;
+pub const NUM_ACTIVE_VARIABLES = 0x9304;
+pub const ACTIVE_VARIABLES = 0x9305;
+pub const REFERENCED_BY_VERTEX_SHADER = 0x9306;
+pub const REFERENCED_BY_TESS_CONTROL_SHADER = 0x9307;
+pub const REFERENCED_BY_TESS_EVALUATION_SHADER = 0x9308;
+pub const REFERENCED_BY_GEOMETRY_SHADER = 0x9309;
+pub const REFERENCED_BY_FRAGMENT_SHADER = 0x930A;
+pub const REFERENCED_BY_COMPUTE_SHADER = 0x930B;
+pub const TOP_LEVEL_ARRAY_SIZE = 0x930C;
+pub const TOP_LEVEL_ARRAY_STRIDE = 0x930D;
+pub const LOCATION = 0x930E;
+pub const LOCATION_INDEX = 0x930F;
+pub const IS_PER_PATCH = 0x92E7;
+pub const SHADER_STORAGE_BUFFER = 0x90D2;
+pub const SHADER_STORAGE_BUFFER_BINDING = 0x90D3;
+pub const SHADER_STORAGE_BUFFER_START = 0x90D4;
+pub const SHADER_STORAGE_BUFFER_SIZE = 0x90D5;
+pub const MAX_VERTEX_SHADER_STORAGE_BLOCKS = 0x90D6;
+pub const MAX_GEOMETRY_SHADER_STORAGE_BLOCKS = 0x90D7;
+pub const MAX_TESS_CONTROL_SHADER_STORAGE_BLOCKS = 0x90D8;
+pub const MAX_TESS_EVALUATION_SHADER_STORAGE_BLOCKS = 0x90D9;
+pub const MAX_FRAGMENT_SHADER_STORAGE_BLOCKS = 0x90DA;
+pub const MAX_COMPUTE_SHADER_STORAGE_BLOCKS = 0x90DB;
+pub const MAX_COMBINED_SHADER_STORAGE_BLOCKS = 0x90DC;
+pub const MAX_SHADER_STORAGE_BUFFER_BINDINGS = 0x90DD;
+pub const MAX_SHADER_STORAGE_BLOCK_SIZE = 0x90DE;
+pub const SHADER_STORAGE_BUFFER_OFFSET_ALIGNMENT = 0x90DF;
+pub const SHADER_STORAGE_BARRIER_BIT = 0x00002000;
+pub const MAX_COMBINED_SHADER_OUTPUT_RESOURCES = 0x8F39;
+pub const DEPTH_STENCIL_TEXTURE_MODE = 0x90EA;
+pub const TEXTURE_BUFFER_OFFSET = 0x919D;
+pub const TEXTURE_BUFFER_SIZE = 0x919E;
+pub const TEXTURE_BUFFER_OFFSET_ALIGNMENT = 0x919F;
+pub const TEXTURE_VIEW_MIN_LEVEL = 0x82DB;
+pub const TEXTURE_VIEW_NUM_LEVELS = 0x82DC;
+pub const TEXTURE_VIEW_MIN_LAYER = 0x82DD;
+pub const TEXTURE_VIEW_NUM_LAYERS = 0x82DE;
+pub const TEXTURE_IMMUTABLE_LEVELS = 0x82DF;
+pub const VERTEX_ATTRIB_BINDING = 0x82D4;
+pub const VERTEX_ATTRIB_RELATIVE_OFFSET = 0x82D5;
+pub const VERTEX_BINDING_DIVISOR = 0x82D6;
+pub const VERTEX_BINDING_OFFSET = 0x82D7;
+pub const VERTEX_BINDING_STRIDE = 0x82D8;
+pub const MAX_VERTEX_ATTRIB_RELATIVE_OFFSET = 0x82D9;
+pub const MAX_VERTEX_ATTRIB_BINDINGS = 0x82DA;
+pub const VERTEX_BINDING_BUFFER = 0x8F4F;
 
 
 pub fn cullFace(_mode: GLenum) callconv(.C) void {
@@ -4745,6 +5115,226 @@ pub fn getFloati_v(_target: GLenum, _index: GLuint, _data: [*c]GLfloat) callconv
 
 pub fn getDoublei_v(_target: GLenum, _index: GLuint, _data: [*c]GLdouble) callconv(.C) void {
     return @call(.always_tail, function_pointers.glGetDoublei_v, .{_target, _index, _data});
+}
+
+pub fn drawArraysInstancedBaseInstance(_mode: GLenum, _first: GLint, _count: GLsizei, _instancecount: GLsizei, _baseinstance: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glDrawArraysInstancedBaseInstance, .{_mode, _first, _count, _instancecount, _baseinstance});
+}
+
+pub fn drawElementsInstancedBaseInstance(_mode: GLenum, _count: GLsizei, _type: GLenum, _indices: ?*const anyopaque, _instancecount: GLsizei, _baseinstance: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glDrawElementsInstancedBaseInstance, .{_mode, _count, _type, _indices, _instancecount, _baseinstance});
+}
+
+pub fn drawElementsInstancedBaseVertexBaseInstance(_mode: GLenum, _count: GLsizei, _type: GLenum, _indices: ?*const anyopaque, _instancecount: GLsizei, _basevertex: GLint, _baseinstance: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glDrawElementsInstancedBaseVertexBaseInstance, .{_mode, _count, _type, _indices, _instancecount, _basevertex, _baseinstance});
+}
+
+pub fn getInternalformativ(_target: GLenum, _internalformat: GLenum, _pname: GLenum, _count: GLsizei, _params: [*c]GLint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glGetInternalformativ, .{_target, _internalformat, _pname, _count, _params});
+}
+
+pub fn getActiveAtomicCounterBufferiv(_program: GLuint, _bufferIndex: GLuint, _pname: GLenum, _params: [*c]GLint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glGetActiveAtomicCounterBufferiv, .{_program, _bufferIndex, _pname, _params});
+}
+
+pub fn bindImageTexture(_unit: GLuint, _texture: GLuint, _level: GLint, _layered: GLboolean, _layer: GLint, _access: GLenum, _format: GLenum) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glBindImageTexture, .{_unit, _texture, _level, _layered, _layer, _access, _format});
+}
+
+pub fn memoryBarrier(_barriers: GLbitfield) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glMemoryBarrier, .{_barriers});
+}
+
+pub fn texStorage1D(_target: GLenum, _levels: GLsizei, _internalformat: GLenum, _width: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glTexStorage1D, .{_target, _levels, _internalformat, _width});
+}
+
+pub fn texStorage2D(_target: GLenum, _levels: GLsizei, _internalformat: GLenum, _width: GLsizei, _height: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glTexStorage2D, .{_target, _levels, _internalformat, _width, _height});
+}
+
+pub fn texStorage3D(_target: GLenum, _levels: GLsizei, _internalformat: GLenum, _width: GLsizei, _height: GLsizei, _depth: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glTexStorage3D, .{_target, _levels, _internalformat, _width, _height, _depth});
+}
+
+pub fn drawTransformFeedbackInstanced(_mode: GLenum, _id: GLuint, _instancecount: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glDrawTransformFeedbackInstanced, .{_mode, _id, _instancecount});
+}
+
+pub fn drawTransformFeedbackStreamInstanced(_mode: GLenum, _id: GLuint, _stream: GLuint, _instancecount: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glDrawTransformFeedbackStreamInstanced, .{_mode, _id, _stream, _instancecount});
+}
+
+pub fn clearBufferData(_target: GLenum, _internalformat: GLenum, _format: GLenum, _type: GLenum, _data: ?*const anyopaque) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glClearBufferData, .{_target, _internalformat, _format, _type, _data});
+}
+
+pub fn clearBufferSubData(_target: GLenum, _internalformat: GLenum, _offset: GLintptr, _size: GLsizeiptr, _format: GLenum, _type: GLenum, _data: ?*const anyopaque) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glClearBufferSubData, .{_target, _internalformat, _offset, _size, _format, _type, _data});
+}
+
+pub fn dispatchCompute(_num_groups_x: GLuint, _num_groups_y: GLuint, _num_groups_z: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glDispatchCompute, .{_num_groups_x, _num_groups_y, _num_groups_z});
+}
+
+pub fn dispatchComputeIndirect(_indirect: GLintptr) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glDispatchComputeIndirect, .{_indirect});
+}
+
+pub fn copyImageSubData(_srcName: GLuint, _srcTarget: GLenum, _srcLevel: GLint, _srcX: GLint, _srcY: GLint, _srcZ: GLint, _dstName: GLuint, _dstTarget: GLenum, _dstLevel: GLint, _dstX: GLint, _dstY: GLint, _dstZ: GLint, _srcWidth: GLsizei, _srcHeight: GLsizei, _srcDepth: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glCopyImageSubData, .{_srcName, _srcTarget, _srcLevel, _srcX, _srcY, _srcZ, _dstName, _dstTarget, _dstLevel, _dstX, _dstY, _dstZ, _srcWidth, _srcHeight, _srcDepth});
+}
+
+pub fn framebufferParameteri(_target: GLenum, _pname: GLenum, _param: GLint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glFramebufferParameteri, .{_target, _pname, _param});
+}
+
+pub fn getFramebufferParameteriv(_target: GLenum, _pname: GLenum, _params: [*c]GLint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glGetFramebufferParameteriv, .{_target, _pname, _params});
+}
+
+pub fn getInternalformati64v(_target: GLenum, _internalformat: GLenum, _pname: GLenum, _count: GLsizei, _params: [*c]GLint64) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glGetInternalformati64v, .{_target, _internalformat, _pname, _count, _params});
+}
+
+pub fn invalidateTexSubImage(_texture: GLuint, _level: GLint, _xoffset: GLint, _yoffset: GLint, _zoffset: GLint, _width: GLsizei, _height: GLsizei, _depth: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glInvalidateTexSubImage, .{_texture, _level, _xoffset, _yoffset, _zoffset, _width, _height, _depth});
+}
+
+pub fn invalidateTexImage(_texture: GLuint, _level: GLint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glInvalidateTexImage, .{_texture, _level});
+}
+
+pub fn invalidateBufferSubData(_buffer: GLuint, _offset: GLintptr, _length: GLsizeiptr) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glInvalidateBufferSubData, .{_buffer, _offset, _length});
+}
+
+pub fn invalidateBufferData(_buffer: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glInvalidateBufferData, .{_buffer});
+}
+
+pub fn invalidateFramebuffer(_target: GLenum, _numAttachments: GLsizei, _attachments: [*c]const GLenum) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glInvalidateFramebuffer, .{_target, _numAttachments, _attachments});
+}
+
+pub fn invalidateSubFramebuffer(_target: GLenum, _numAttachments: GLsizei, _attachments: [*c]const GLenum, _x: GLint, _y: GLint, _width: GLsizei, _height: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glInvalidateSubFramebuffer, .{_target, _numAttachments, _attachments, _x, _y, _width, _height});
+}
+
+pub fn multiDrawArraysIndirect(_mode: GLenum, _indirect: ?*const anyopaque, _drawcount: GLsizei, _stride: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glMultiDrawArraysIndirect, .{_mode, _indirect, _drawcount, _stride});
+}
+
+pub fn multiDrawElementsIndirect(_mode: GLenum, _type: GLenum, _indirect: ?*const anyopaque, _drawcount: GLsizei, _stride: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glMultiDrawElementsIndirect, .{_mode, _type, _indirect, _drawcount, _stride});
+}
+
+pub fn getProgramInterfaceiv(_program: GLuint, _programInterface: GLenum, _pname: GLenum, _params: [*c]GLint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glGetProgramInterfaceiv, .{_program, _programInterface, _pname, _params});
+}
+
+pub fn getProgramResourceIndex(_program: GLuint, _programInterface: GLenum, _name: [*c]const GLchar) callconv(.C) GLuint {
+    return @call(.always_tail, function_pointers.glGetProgramResourceIndex, .{_program, _programInterface, _name});
+}
+
+pub fn getProgramResourceName(_program: GLuint, _programInterface: GLenum, _index: GLuint, _bufSize: GLsizei, _length: [*c]GLsizei, _name: [*c]GLchar) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glGetProgramResourceName, .{_program, _programInterface, _index, _bufSize, _length, _name});
+}
+
+pub fn getProgramResourceiv(_program: GLuint, _programInterface: GLenum, _index: GLuint, _propCount: GLsizei, _props: [*c]const GLenum, _count: GLsizei, _length: [*c]GLsizei, _params: [*c]GLint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glGetProgramResourceiv, .{_program, _programInterface, _index, _propCount, _props, _count, _length, _params});
+}
+
+pub fn getProgramResourceLocation(_program: GLuint, _programInterface: GLenum, _name: [*c]const GLchar) callconv(.C) GLint {
+    return @call(.always_tail, function_pointers.glGetProgramResourceLocation, .{_program, _programInterface, _name});
+}
+
+pub fn getProgramResourceLocationIndex(_program: GLuint, _programInterface: GLenum, _name: [*c]const GLchar) callconv(.C) GLint {
+    return @call(.always_tail, function_pointers.glGetProgramResourceLocationIndex, .{_program, _programInterface, _name});
+}
+
+pub fn shaderStorageBlockBinding(_program: GLuint, _storageBlockIndex: GLuint, _storageBlockBinding: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glShaderStorageBlockBinding, .{_program, _storageBlockIndex, _storageBlockBinding});
+}
+
+pub fn texBufferRange(_target: GLenum, _internalformat: GLenum, _buffer: GLuint, _offset: GLintptr, _size: GLsizeiptr) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glTexBufferRange, .{_target, _internalformat, _buffer, _offset, _size});
+}
+
+pub fn texStorage2DMultisample(_target: GLenum, _samples: GLsizei, _internalformat: GLenum, _width: GLsizei, _height: GLsizei, _fixedsamplelocations: GLboolean) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glTexStorage2DMultisample, .{_target, _samples, _internalformat, _width, _height, _fixedsamplelocations});
+}
+
+pub fn texStorage3DMultisample(_target: GLenum, _samples: GLsizei, _internalformat: GLenum, _width: GLsizei, _height: GLsizei, _depth: GLsizei, _fixedsamplelocations: GLboolean) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glTexStorage3DMultisample, .{_target, _samples, _internalformat, _width, _height, _depth, _fixedsamplelocations});
+}
+
+pub fn textureView(_texture: GLuint, _target: GLenum, _origtexture: GLuint, _internalformat: GLenum, _minlevel: GLuint, _numlevels: GLuint, _minlayer: GLuint, _numlayers: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glTextureView, .{_texture, _target, _origtexture, _internalformat, _minlevel, _numlevels, _minlayer, _numlayers});
+}
+
+pub fn bindVertexBuffer(_bindingindex: GLuint, _buffer: GLuint, _offset: GLintptr, _stride: GLsizei) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glBindVertexBuffer, .{_bindingindex, _buffer, _offset, _stride});
+}
+
+pub fn vertexAttribFormat(_attribindex: GLuint, _size: GLint, _type: GLenum, _normalized: GLboolean, _relativeoffset: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glVertexAttribFormat, .{_attribindex, _size, _type, _normalized, _relativeoffset});
+}
+
+pub fn vertexAttribIFormat(_attribindex: GLuint, _size: GLint, _type: GLenum, _relativeoffset: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glVertexAttribIFormat, .{_attribindex, _size, _type, _relativeoffset});
+}
+
+pub fn vertexAttribLFormat(_attribindex: GLuint, _size: GLint, _type: GLenum, _relativeoffset: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glVertexAttribLFormat, .{_attribindex, _size, _type, _relativeoffset});
+}
+
+pub fn vertexAttribBinding(_attribindex: GLuint, _bindingindex: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glVertexAttribBinding, .{_attribindex, _bindingindex});
+}
+
+pub fn vertexBindingDivisor(_bindingindex: GLuint, _divisor: GLuint) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glVertexBindingDivisor, .{_bindingindex, _divisor});
+}
+
+pub fn debugMessageControl(_source: GLenum, _type: GLenum, _severity: GLenum, _count: GLsizei, _ids: [*c]const GLuint, _enabled: GLboolean) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glDebugMessageControl, .{_source, _type, _severity, _count, _ids, _enabled});
+}
+
+pub fn debugMessageInsert(_source: GLenum, _type: GLenum, _id: GLuint, _severity: GLenum, _length: GLsizei, _buf: [*c]const GLchar) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glDebugMessageInsert, .{_source, _type, _id, _severity, _length, _buf});
+}
+
+pub fn debugMessageCallback(_callback: GLDEBUGPROC, _userParam: ?*const anyopaque) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glDebugMessageCallback, .{_callback, _userParam});
+}
+
+pub fn getDebugMessageLog(_count: GLuint, _bufSize: GLsizei, _sources: [*c]GLenum, _types: [*c]GLenum, _ids: [*c]GLuint, _severities: [*c]GLenum, _lengths: [*c]GLsizei, _messageLog: [*c]GLchar) callconv(.C) GLuint {
+    return @call(.always_tail, function_pointers.glGetDebugMessageLog, .{_count, _bufSize, _sources, _types, _ids, _severities, _lengths, _messageLog});
+}
+
+pub fn pushDebugGroup(_source: GLenum, _id: GLuint, _length: GLsizei, _message: [*c]const GLchar) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glPushDebugGroup, .{_source, _id, _length, _message});
+}
+
+pub fn popDebugGroup() callconv(.C) void {
+    return @call(.always_tail, function_pointers.glPopDebugGroup, .{});
+}
+
+pub fn objectLabel(_identifier: GLenum, _name: GLuint, _length: GLsizei, _label: [*c]const GLchar) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glObjectLabel, .{_identifier, _name, _length, _label});
+}
+
+pub fn getObjectLabel(_identifier: GLenum, _name: GLuint, _bufSize: GLsizei, _length: [*c]GLsizei, _label: [*c]GLchar) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glGetObjectLabel, .{_identifier, _name, _bufSize, _length, _label});
+}
+
+pub fn objectPtrLabel(_ptr: ?*const anyopaque, _length: GLsizei, _label: [*c]const GLchar) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glObjectPtrLabel, .{_ptr, _length, _label});
+}
+
+pub fn getObjectPtrLabel(_ptr: ?*const anyopaque, _bufSize: GLsizei, _length: [*c]GLsizei, _label: [*c]GLchar) callconv(.C) void {
+    return @call(.always_tail, function_pointers.glGetObjectPtrLabel, .{_ptr, _bufSize, _length, _label});
 }
 // Extensions:
 
@@ -9719,6 +10309,336 @@ pub fn load(load_ctx: anytype, get_proc_address: fn(@TypeOf(load_ctx), [:0]const
         log.err("entry point glGetDoublei_v not found!", .{});
         success = false;
     }
+    if(get_proc_address(load_ctx, "glDrawArraysInstancedBaseInstance")) |proc| {
+        function_pointers.glDrawArraysInstancedBaseInstance = @ptrCast(proc);
+    } else {
+        log.err("entry point glDrawArraysInstancedBaseInstance not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glDrawElementsInstancedBaseInstance")) |proc| {
+        function_pointers.glDrawElementsInstancedBaseInstance = @ptrCast(proc);
+    } else {
+        log.err("entry point glDrawElementsInstancedBaseInstance not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glDrawElementsInstancedBaseVertexBaseInstance")) |proc| {
+        function_pointers.glDrawElementsInstancedBaseVertexBaseInstance = @ptrCast(proc);
+    } else {
+        log.err("entry point glDrawElementsInstancedBaseVertexBaseInstance not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetInternalformativ")) |proc| {
+        function_pointers.glGetInternalformativ = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetInternalformativ not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetActiveAtomicCounterBufferiv")) |proc| {
+        function_pointers.glGetActiveAtomicCounterBufferiv = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetActiveAtomicCounterBufferiv not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glBindImageTexture")) |proc| {
+        function_pointers.glBindImageTexture = @ptrCast(proc);
+    } else {
+        log.err("entry point glBindImageTexture not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glMemoryBarrier")) |proc| {
+        function_pointers.glMemoryBarrier = @ptrCast(proc);
+    } else {
+        log.err("entry point glMemoryBarrier not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glTexStorage1D")) |proc| {
+        function_pointers.glTexStorage1D = @ptrCast(proc);
+    } else {
+        log.err("entry point glTexStorage1D not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glTexStorage2D")) |proc| {
+        function_pointers.glTexStorage2D = @ptrCast(proc);
+    } else {
+        log.err("entry point glTexStorage2D not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glTexStorage3D")) |proc| {
+        function_pointers.glTexStorage3D = @ptrCast(proc);
+    } else {
+        log.err("entry point glTexStorage3D not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glDrawTransformFeedbackInstanced")) |proc| {
+        function_pointers.glDrawTransformFeedbackInstanced = @ptrCast(proc);
+    } else {
+        log.err("entry point glDrawTransformFeedbackInstanced not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glDrawTransformFeedbackStreamInstanced")) |proc| {
+        function_pointers.glDrawTransformFeedbackStreamInstanced = @ptrCast(proc);
+    } else {
+        log.err("entry point glDrawTransformFeedbackStreamInstanced not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glClearBufferData")) |proc| {
+        function_pointers.glClearBufferData = @ptrCast(proc);
+    } else {
+        log.err("entry point glClearBufferData not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glClearBufferSubData")) |proc| {
+        function_pointers.glClearBufferSubData = @ptrCast(proc);
+    } else {
+        log.err("entry point glClearBufferSubData not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glDispatchCompute")) |proc| {
+        function_pointers.glDispatchCompute = @ptrCast(proc);
+    } else {
+        log.err("entry point glDispatchCompute not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glDispatchComputeIndirect")) |proc| {
+        function_pointers.glDispatchComputeIndirect = @ptrCast(proc);
+    } else {
+        log.err("entry point glDispatchComputeIndirect not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glCopyImageSubData")) |proc| {
+        function_pointers.glCopyImageSubData = @ptrCast(proc);
+    } else {
+        log.err("entry point glCopyImageSubData not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glFramebufferParameteri")) |proc| {
+        function_pointers.glFramebufferParameteri = @ptrCast(proc);
+    } else {
+        log.err("entry point glFramebufferParameteri not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetFramebufferParameteriv")) |proc| {
+        function_pointers.glGetFramebufferParameteriv = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetFramebufferParameteriv not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetInternalformati64v")) |proc| {
+        function_pointers.glGetInternalformati64v = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetInternalformati64v not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glInvalidateTexSubImage")) |proc| {
+        function_pointers.glInvalidateTexSubImage = @ptrCast(proc);
+    } else {
+        log.err("entry point glInvalidateTexSubImage not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glInvalidateTexImage")) |proc| {
+        function_pointers.glInvalidateTexImage = @ptrCast(proc);
+    } else {
+        log.err("entry point glInvalidateTexImage not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glInvalidateBufferSubData")) |proc| {
+        function_pointers.glInvalidateBufferSubData = @ptrCast(proc);
+    } else {
+        log.err("entry point glInvalidateBufferSubData not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glInvalidateBufferData")) |proc| {
+        function_pointers.glInvalidateBufferData = @ptrCast(proc);
+    } else {
+        log.err("entry point glInvalidateBufferData not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glInvalidateFramebuffer")) |proc| {
+        function_pointers.glInvalidateFramebuffer = @ptrCast(proc);
+    } else {
+        log.err("entry point glInvalidateFramebuffer not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glInvalidateSubFramebuffer")) |proc| {
+        function_pointers.glInvalidateSubFramebuffer = @ptrCast(proc);
+    } else {
+        log.err("entry point glInvalidateSubFramebuffer not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glMultiDrawArraysIndirect")) |proc| {
+        function_pointers.glMultiDrawArraysIndirect = @ptrCast(proc);
+    } else {
+        log.err("entry point glMultiDrawArraysIndirect not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glMultiDrawElementsIndirect")) |proc| {
+        function_pointers.glMultiDrawElementsIndirect = @ptrCast(proc);
+    } else {
+        log.err("entry point glMultiDrawElementsIndirect not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetProgramInterfaceiv")) |proc| {
+        function_pointers.glGetProgramInterfaceiv = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetProgramInterfaceiv not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetProgramResourceIndex")) |proc| {
+        function_pointers.glGetProgramResourceIndex = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetProgramResourceIndex not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetProgramResourceName")) |proc| {
+        function_pointers.glGetProgramResourceName = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetProgramResourceName not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetProgramResourceiv")) |proc| {
+        function_pointers.glGetProgramResourceiv = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetProgramResourceiv not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetProgramResourceLocation")) |proc| {
+        function_pointers.glGetProgramResourceLocation = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetProgramResourceLocation not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetProgramResourceLocationIndex")) |proc| {
+        function_pointers.glGetProgramResourceLocationIndex = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetProgramResourceLocationIndex not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glShaderStorageBlockBinding")) |proc| {
+        function_pointers.glShaderStorageBlockBinding = @ptrCast(proc);
+    } else {
+        log.err("entry point glShaderStorageBlockBinding not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glTexBufferRange")) |proc| {
+        function_pointers.glTexBufferRange = @ptrCast(proc);
+    } else {
+        log.err("entry point glTexBufferRange not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glTexStorage2DMultisample")) |proc| {
+        function_pointers.glTexStorage2DMultisample = @ptrCast(proc);
+    } else {
+        log.err("entry point glTexStorage2DMultisample not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glTexStorage3DMultisample")) |proc| {
+        function_pointers.glTexStorage3DMultisample = @ptrCast(proc);
+    } else {
+        log.err("entry point glTexStorage3DMultisample not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glTextureView")) |proc| {
+        function_pointers.glTextureView = @ptrCast(proc);
+    } else {
+        log.err("entry point glTextureView not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glBindVertexBuffer")) |proc| {
+        function_pointers.glBindVertexBuffer = @ptrCast(proc);
+    } else {
+        log.err("entry point glBindVertexBuffer not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glVertexAttribFormat")) |proc| {
+        function_pointers.glVertexAttribFormat = @ptrCast(proc);
+    } else {
+        log.err("entry point glVertexAttribFormat not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glVertexAttribIFormat")) |proc| {
+        function_pointers.glVertexAttribIFormat = @ptrCast(proc);
+    } else {
+        log.err("entry point glVertexAttribIFormat not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glVertexAttribLFormat")) |proc| {
+        function_pointers.glVertexAttribLFormat = @ptrCast(proc);
+    } else {
+        log.err("entry point glVertexAttribLFormat not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glVertexAttribBinding")) |proc| {
+        function_pointers.glVertexAttribBinding = @ptrCast(proc);
+    } else {
+        log.err("entry point glVertexAttribBinding not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glVertexBindingDivisor")) |proc| {
+        function_pointers.glVertexBindingDivisor = @ptrCast(proc);
+    } else {
+        log.err("entry point glVertexBindingDivisor not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glDebugMessageControl")) |proc| {
+        function_pointers.glDebugMessageControl = @ptrCast(proc);
+    } else {
+        log.err("entry point glDebugMessageControl not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glDebugMessageInsert")) |proc| {
+        function_pointers.glDebugMessageInsert = @ptrCast(proc);
+    } else {
+        log.err("entry point glDebugMessageInsert not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glDebugMessageCallback")) |proc| {
+        function_pointers.glDebugMessageCallback = @ptrCast(proc);
+    } else {
+        log.err("entry point glDebugMessageCallback not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetDebugMessageLog")) |proc| {
+        function_pointers.glGetDebugMessageLog = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetDebugMessageLog not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glPushDebugGroup")) |proc| {
+        function_pointers.glPushDebugGroup = @ptrCast(proc);
+    } else {
+        log.err("entry point glPushDebugGroup not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glPopDebugGroup")) |proc| {
+        function_pointers.glPopDebugGroup = @ptrCast(proc);
+    } else {
+        log.err("entry point glPopDebugGroup not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glObjectLabel")) |proc| {
+        function_pointers.glObjectLabel = @ptrCast(proc);
+    } else {
+        log.err("entry point glObjectLabel not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetObjectLabel")) |proc| {
+        function_pointers.glGetObjectLabel = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetObjectLabel not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glObjectPtrLabel")) |proc| {
+        function_pointers.glObjectPtrLabel = @ptrCast(proc);
+    } else {
+        log.err("entry point glObjectPtrLabel not found!", .{});
+        success = false;
+    }
+    if(get_proc_address(load_ctx, "glGetObjectPtrLabel")) |proc| {
+        function_pointers.glGetObjectPtrLabel = @ptrCast(proc);
+    } else {
+        log.err("entry point glGetObjectPtrLabel not found!", .{});
+        success = false;
+    }
     if(!success)
         return error.EntryPointNotFound;
 }
@@ -10552,6 +11472,61 @@ const function_signatures = struct {
     const glDepthRangeIndexed = fn(_index: GLuint, _n: GLdouble, _f: GLdouble) callconv(.C) void;
     const glGetFloati_v = fn(_target: GLenum, _index: GLuint, _data: [*c]GLfloat) callconv(.C) void;
     const glGetDoublei_v = fn(_target: GLenum, _index: GLuint, _data: [*c]GLdouble) callconv(.C) void;
+    const glDrawArraysInstancedBaseInstance = fn(_mode: GLenum, _first: GLint, _count: GLsizei, _instancecount: GLsizei, _baseinstance: GLuint) callconv(.C) void;
+    const glDrawElementsInstancedBaseInstance = fn(_mode: GLenum, _count: GLsizei, _type: GLenum, _indices: ?*const anyopaque, _instancecount: GLsizei, _baseinstance: GLuint) callconv(.C) void;
+    const glDrawElementsInstancedBaseVertexBaseInstance = fn(_mode: GLenum, _count: GLsizei, _type: GLenum, _indices: ?*const anyopaque, _instancecount: GLsizei, _basevertex: GLint, _baseinstance: GLuint) callconv(.C) void;
+    const glGetInternalformativ = fn(_target: GLenum, _internalformat: GLenum, _pname: GLenum, _count: GLsizei, _params: [*c]GLint) callconv(.C) void;
+    const glGetActiveAtomicCounterBufferiv = fn(_program: GLuint, _bufferIndex: GLuint, _pname: GLenum, _params: [*c]GLint) callconv(.C) void;
+    const glBindImageTexture = fn(_unit: GLuint, _texture: GLuint, _level: GLint, _layered: GLboolean, _layer: GLint, _access: GLenum, _format: GLenum) callconv(.C) void;
+    const glMemoryBarrier = fn(_barriers: GLbitfield) callconv(.C) void;
+    const glTexStorage1D = fn(_target: GLenum, _levels: GLsizei, _internalformat: GLenum, _width: GLsizei) callconv(.C) void;
+    const glTexStorage2D = fn(_target: GLenum, _levels: GLsizei, _internalformat: GLenum, _width: GLsizei, _height: GLsizei) callconv(.C) void;
+    const glTexStorage3D = fn(_target: GLenum, _levels: GLsizei, _internalformat: GLenum, _width: GLsizei, _height: GLsizei, _depth: GLsizei) callconv(.C) void;
+    const glDrawTransformFeedbackInstanced = fn(_mode: GLenum, _id: GLuint, _instancecount: GLsizei) callconv(.C) void;
+    const glDrawTransformFeedbackStreamInstanced = fn(_mode: GLenum, _id: GLuint, _stream: GLuint, _instancecount: GLsizei) callconv(.C) void;
+    const glClearBufferData = fn(_target: GLenum, _internalformat: GLenum, _format: GLenum, _type: GLenum, _data: ?*const anyopaque) callconv(.C) void;
+    const glClearBufferSubData = fn(_target: GLenum, _internalformat: GLenum, _offset: GLintptr, _size: GLsizeiptr, _format: GLenum, _type: GLenum, _data: ?*const anyopaque) callconv(.C) void;
+    const glDispatchCompute = fn(_num_groups_x: GLuint, _num_groups_y: GLuint, _num_groups_z: GLuint) callconv(.C) void;
+    const glDispatchComputeIndirect = fn(_indirect: GLintptr) callconv(.C) void;
+    const glCopyImageSubData = fn(_srcName: GLuint, _srcTarget: GLenum, _srcLevel: GLint, _srcX: GLint, _srcY: GLint, _srcZ: GLint, _dstName: GLuint, _dstTarget: GLenum, _dstLevel: GLint, _dstX: GLint, _dstY: GLint, _dstZ: GLint, _srcWidth: GLsizei, _srcHeight: GLsizei, _srcDepth: GLsizei) callconv(.C) void;
+    const glFramebufferParameteri = fn(_target: GLenum, _pname: GLenum, _param: GLint) callconv(.C) void;
+    const glGetFramebufferParameteriv = fn(_target: GLenum, _pname: GLenum, _params: [*c]GLint) callconv(.C) void;
+    const glGetInternalformati64v = fn(_target: GLenum, _internalformat: GLenum, _pname: GLenum, _count: GLsizei, _params: [*c]GLint64) callconv(.C) void;
+    const glInvalidateTexSubImage = fn(_texture: GLuint, _level: GLint, _xoffset: GLint, _yoffset: GLint, _zoffset: GLint, _width: GLsizei, _height: GLsizei, _depth: GLsizei) callconv(.C) void;
+    const glInvalidateTexImage = fn(_texture: GLuint, _level: GLint) callconv(.C) void;
+    const glInvalidateBufferSubData = fn(_buffer: GLuint, _offset: GLintptr, _length: GLsizeiptr) callconv(.C) void;
+    const glInvalidateBufferData = fn(_buffer: GLuint) callconv(.C) void;
+    const glInvalidateFramebuffer = fn(_target: GLenum, _numAttachments: GLsizei, _attachments: [*c]const GLenum) callconv(.C) void;
+    const glInvalidateSubFramebuffer = fn(_target: GLenum, _numAttachments: GLsizei, _attachments: [*c]const GLenum, _x: GLint, _y: GLint, _width: GLsizei, _height: GLsizei) callconv(.C) void;
+    const glMultiDrawArraysIndirect = fn(_mode: GLenum, _indirect: ?*const anyopaque, _drawcount: GLsizei, _stride: GLsizei) callconv(.C) void;
+    const glMultiDrawElementsIndirect = fn(_mode: GLenum, _type: GLenum, _indirect: ?*const anyopaque, _drawcount: GLsizei, _stride: GLsizei) callconv(.C) void;
+    const glGetProgramInterfaceiv = fn(_program: GLuint, _programInterface: GLenum, _pname: GLenum, _params: [*c]GLint) callconv(.C) void;
+    const glGetProgramResourceIndex = fn(_program: GLuint, _programInterface: GLenum, _name: [*c]const GLchar) callconv(.C) GLuint;
+    const glGetProgramResourceName = fn(_program: GLuint, _programInterface: GLenum, _index: GLuint, _bufSize: GLsizei, _length: [*c]GLsizei, _name: [*c]GLchar) callconv(.C) void;
+    const glGetProgramResourceiv = fn(_program: GLuint, _programInterface: GLenum, _index: GLuint, _propCount: GLsizei, _props: [*c]const GLenum, _count: GLsizei, _length: [*c]GLsizei, _params: [*c]GLint) callconv(.C) void;
+    const glGetProgramResourceLocation = fn(_program: GLuint, _programInterface: GLenum, _name: [*c]const GLchar) callconv(.C) GLint;
+    const glGetProgramResourceLocationIndex = fn(_program: GLuint, _programInterface: GLenum, _name: [*c]const GLchar) callconv(.C) GLint;
+    const glShaderStorageBlockBinding = fn(_program: GLuint, _storageBlockIndex: GLuint, _storageBlockBinding: GLuint) callconv(.C) void;
+    const glTexBufferRange = fn(_target: GLenum, _internalformat: GLenum, _buffer: GLuint, _offset: GLintptr, _size: GLsizeiptr) callconv(.C) void;
+    const glTexStorage2DMultisample = fn(_target: GLenum, _samples: GLsizei, _internalformat: GLenum, _width: GLsizei, _height: GLsizei, _fixedsamplelocations: GLboolean) callconv(.C) void;
+    const glTexStorage3DMultisample = fn(_target: GLenum, _samples: GLsizei, _internalformat: GLenum, _width: GLsizei, _height: GLsizei, _depth: GLsizei, _fixedsamplelocations: GLboolean) callconv(.C) void;
+    const glTextureView = fn(_texture: GLuint, _target: GLenum, _origtexture: GLuint, _internalformat: GLenum, _minlevel: GLuint, _numlevels: GLuint, _minlayer: GLuint, _numlayers: GLuint) callconv(.C) void;
+    const glBindVertexBuffer = fn(_bindingindex: GLuint, _buffer: GLuint, _offset: GLintptr, _stride: GLsizei) callconv(.C) void;
+    const glVertexAttribFormat = fn(_attribindex: GLuint, _size: GLint, _type: GLenum, _normalized: GLboolean, _relativeoffset: GLuint) callconv(.C) void;
+    const glVertexAttribIFormat = fn(_attribindex: GLuint, _size: GLint, _type: GLenum, _relativeoffset: GLuint) callconv(.C) void;
+    const glVertexAttribLFormat = fn(_attribindex: GLuint, _size: GLint, _type: GLenum, _relativeoffset: GLuint) callconv(.C) void;
+    const glVertexAttribBinding = fn(_attribindex: GLuint, _bindingindex: GLuint) callconv(.C) void;
+    const glVertexBindingDivisor = fn(_bindingindex: GLuint, _divisor: GLuint) callconv(.C) void;
+    const glDebugMessageControl = fn(_source: GLenum, _type: GLenum, _severity: GLenum, _count: GLsizei, _ids: [*c]const GLuint, _enabled: GLboolean) callconv(.C) void;
+    const glDebugMessageInsert = fn(_source: GLenum, _type: GLenum, _id: GLuint, _severity: GLenum, _length: GLsizei, _buf: [*c]const GLchar) callconv(.C) void;
+    const glDebugMessageCallback = fn(_callback: GLDEBUGPROC, _userParam: ?*const anyopaque) callconv(.C) void;
+    const glGetDebugMessageLog = fn(_count: GLuint, _bufSize: GLsizei, _sources: [*c]GLenum, _types: [*c]GLenum, _ids: [*c]GLuint, _severities: [*c]GLenum, _lengths: [*c]GLsizei, _messageLog: [*c]GLchar) callconv(.C) GLuint;
+    const glPushDebugGroup = fn(_source: GLenum, _id: GLuint, _length: GLsizei, _message: [*c]const GLchar) callconv(.C) void;
+    const glPopDebugGroup = fn() callconv(.C) void;
+    const glObjectLabel = fn(_identifier: GLenum, _name: GLuint, _length: GLsizei, _label: [*c]const GLchar) callconv(.C) void;
+    const glGetObjectLabel = fn(_identifier: GLenum, _name: GLuint, _bufSize: GLsizei, _length: [*c]GLsizei, _label: [*c]GLchar) callconv(.C) void;
+    const glObjectPtrLabel = fn(_ptr: ?*const anyopaque, _length: GLsizei, _label: [*c]const GLchar) callconv(.C) void;
+    const glGetObjectPtrLabel = fn(_ptr: ?*const anyopaque, _bufSize: GLsizei, _length: [*c]GLsizei, _label: [*c]GLchar) callconv(.C) void;
 };
 
 const function_pointers = struct {
@@ -11383,6 +12358,61 @@ const function_pointers = struct {
     var glDepthRangeIndexed: *const function_signatures.glDepthRangeIndexed = undefined;
     var glGetFloati_v: *const function_signatures.glGetFloati_v = undefined;
     var glGetDoublei_v: *const function_signatures.glGetDoublei_v = undefined;
+    var glDrawArraysInstancedBaseInstance: *const function_signatures.glDrawArraysInstancedBaseInstance = undefined;
+    var glDrawElementsInstancedBaseInstance: *const function_signatures.glDrawElementsInstancedBaseInstance = undefined;
+    var glDrawElementsInstancedBaseVertexBaseInstance: *const function_signatures.glDrawElementsInstancedBaseVertexBaseInstance = undefined;
+    var glGetInternalformativ: *const function_signatures.glGetInternalformativ = undefined;
+    var glGetActiveAtomicCounterBufferiv: *const function_signatures.glGetActiveAtomicCounterBufferiv = undefined;
+    var glBindImageTexture: *const function_signatures.glBindImageTexture = undefined;
+    var glMemoryBarrier: *const function_signatures.glMemoryBarrier = undefined;
+    var glTexStorage1D: *const function_signatures.glTexStorage1D = undefined;
+    var glTexStorage2D: *const function_signatures.glTexStorage2D = undefined;
+    var glTexStorage3D: *const function_signatures.glTexStorage3D = undefined;
+    var glDrawTransformFeedbackInstanced: *const function_signatures.glDrawTransformFeedbackInstanced = undefined;
+    var glDrawTransformFeedbackStreamInstanced: *const function_signatures.glDrawTransformFeedbackStreamInstanced = undefined;
+    var glClearBufferData: *const function_signatures.glClearBufferData = undefined;
+    var glClearBufferSubData: *const function_signatures.glClearBufferSubData = undefined;
+    var glDispatchCompute: *const function_signatures.glDispatchCompute = undefined;
+    var glDispatchComputeIndirect: *const function_signatures.glDispatchComputeIndirect = undefined;
+    var glCopyImageSubData: *const function_signatures.glCopyImageSubData = undefined;
+    var glFramebufferParameteri: *const function_signatures.glFramebufferParameteri = undefined;
+    var glGetFramebufferParameteriv: *const function_signatures.glGetFramebufferParameteriv = undefined;
+    var glGetInternalformati64v: *const function_signatures.glGetInternalformati64v = undefined;
+    var glInvalidateTexSubImage: *const function_signatures.glInvalidateTexSubImage = undefined;
+    var glInvalidateTexImage: *const function_signatures.glInvalidateTexImage = undefined;
+    var glInvalidateBufferSubData: *const function_signatures.glInvalidateBufferSubData = undefined;
+    var glInvalidateBufferData: *const function_signatures.glInvalidateBufferData = undefined;
+    var glInvalidateFramebuffer: *const function_signatures.glInvalidateFramebuffer = undefined;
+    var glInvalidateSubFramebuffer: *const function_signatures.glInvalidateSubFramebuffer = undefined;
+    var glMultiDrawArraysIndirect: *const function_signatures.glMultiDrawArraysIndirect = undefined;
+    var glMultiDrawElementsIndirect: *const function_signatures.glMultiDrawElementsIndirect = undefined;
+    var glGetProgramInterfaceiv: *const function_signatures.glGetProgramInterfaceiv = undefined;
+    var glGetProgramResourceIndex: *const function_signatures.glGetProgramResourceIndex = undefined;
+    var glGetProgramResourceName: *const function_signatures.glGetProgramResourceName = undefined;
+    var glGetProgramResourceiv: *const function_signatures.glGetProgramResourceiv = undefined;
+    var glGetProgramResourceLocation: *const function_signatures.glGetProgramResourceLocation = undefined;
+    var glGetProgramResourceLocationIndex: *const function_signatures.glGetProgramResourceLocationIndex = undefined;
+    var glShaderStorageBlockBinding: *const function_signatures.glShaderStorageBlockBinding = undefined;
+    var glTexBufferRange: *const function_signatures.glTexBufferRange = undefined;
+    var glTexStorage2DMultisample: *const function_signatures.glTexStorage2DMultisample = undefined;
+    var glTexStorage3DMultisample: *const function_signatures.glTexStorage3DMultisample = undefined;
+    var glTextureView: *const function_signatures.glTextureView = undefined;
+    var glBindVertexBuffer: *const function_signatures.glBindVertexBuffer = undefined;
+    var glVertexAttribFormat: *const function_signatures.glVertexAttribFormat = undefined;
+    var glVertexAttribIFormat: *const function_signatures.glVertexAttribIFormat = undefined;
+    var glVertexAttribLFormat: *const function_signatures.glVertexAttribLFormat = undefined;
+    var glVertexAttribBinding: *const function_signatures.glVertexAttribBinding = undefined;
+    var glVertexBindingDivisor: *const function_signatures.glVertexBindingDivisor = undefined;
+    var glDebugMessageControl: *const function_signatures.glDebugMessageControl = undefined;
+    var glDebugMessageInsert: *const function_signatures.glDebugMessageInsert = undefined;
+    var glDebugMessageCallback: *const function_signatures.glDebugMessageCallback = undefined;
+    var glGetDebugMessageLog: *const function_signatures.glGetDebugMessageLog = undefined;
+    var glPushDebugGroup: *const function_signatures.glPushDebugGroup = undefined;
+    var glPopDebugGroup: *const function_signatures.glPopDebugGroup = undefined;
+    var glObjectLabel: *const function_signatures.glObjectLabel = undefined;
+    var glGetObjectLabel: *const function_signatures.glGetObjectLabel = undefined;
+    var glObjectPtrLabel: *const function_signatures.glObjectPtrLabel = undefined;
+    var glGetObjectPtrLabel: *const function_signatures.glGetObjectPtrLabel = undefined;
 };
 
 test {

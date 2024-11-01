@@ -11,7 +11,7 @@ const cgl = @cImport({
 const w = @import("windows/windows.zig");
 
 pub const gl = struct {
-    pub usingnamespace @import("gl4v1-compat.zig");
+    pub usingnamespace @import("gl4v3-compat.zig");
 
     pub fn load_procs(gl_lib: w.HMODULE) !void {
         try gl.load(gl_lib, get_proc_address);
