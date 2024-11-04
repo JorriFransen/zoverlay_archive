@@ -53,6 +53,7 @@ pub fn build(b: *std.Build) void {
     exe.linkSystemLibrary("shell32");
     exe.linkSystemLibrary("comctl32");
     exe.linkSystemLibrary("opengl32");
+    exe.linkSystemLibrary("kernel32");
 
     const windows_include_path = b.path("src/windows/");
     exe.addIncludePath(windows_include_path);

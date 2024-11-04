@@ -1,6 +1,8 @@
 const std = @import("std");
 const math = std.math;
 
+const overlay = @import("overlay.zig");
+
 const builtin = @import("builtin");
 
 const gll = @import("glloader.zig");
@@ -9,8 +11,6 @@ const wgl = gll.wgl;
 
 const win = @import("windows/windows.zig");
 const WM_APP_NOTIFYCALLBACK = win.WM_APP + 1;
-
-const irsdk = @import("irsdk.zig");
 
 const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
@@ -25,17 +25,6 @@ const frame_allocator = frame_arena.allocator();
 
 var gpa = std.heap.GeneralPurposeAllocator(.{}){};
 const allocator = gpa.allocator();
-
-var var_watches = [_]irsdk.Watched_Var{
-    .{ .name = "Clutch", .type = .Float },
-    .{ .name = "Brake", .type = .Float },
-    .{ .name = "Throttle", .type = .Float },
-};
-
-const clutch_percentage: *f32 = &var_watches[0].value;
-const brake_percentage: *f32 = &var_watches[1].value;
-var tp: f32 = 0.5;
-const throttle_percentage: *f32 = &tp;
 
 var g_instance: win.HINSTANCE = undefined;
 var icon: win.HICON = undefined;
@@ -68,8 +57,6 @@ pub export fn wWinMain(instance: win.HINSTANCE, prev_instance: ?win.HINSTANCE, c
 }
 
 pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
-    irsdk.init(&var_watches[0..]);
-
     var gl_lib: win.HMODULE = undefined;
     if (win.LoadLibraryW(W("Opengl32"))) |lib| {
         gl_lib = lib;
@@ -222,9 +209,19 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     const glsl_version_str = gl.getString(gl.SHADING_LANGUAGE_VERSION).?;
     std.log.info("GLSL_VERSION: {s}", .{glsl_version_str});
 
-    var msg: win.MSG = undefined;
+    overlay.init();
 
+    var msg: win.MSG = undefined;
     var was_connected = false;
+
+    var qpf_int: i64 = undefined;
+    const qpf_res = win.QueryPerformanceFrequency(&qpf_int);
+    std.debug.assert(qpf_res != 0);
+    const qpf: f64 = @as(f64, @floatFromInt(qpf_int)) / 1000.0;
+
+    var last_update_time: i64 = undefined;
+    var qpc_res = win.QueryPerformanceCounter(&last_update_time);
+    std.debug.assert(qpc_res != 0);
 
     running: while (true) {
         while (win.PeekMessageW(&msg, null, 0, 0, .{ .REMOVE = 1 }) == win.TRUE) {
@@ -236,13 +233,25 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
             }
         }
 
-        irsdk.update();
+        var current_time: i64 = undefined;
+        qpc_res = win.QueryPerformanceCounter(&current_time);
+        std.debug.assert(qpc_res != 0);
+        const dt = (@as(f64, @floatFromInt(current_time - last_update_time)) / qpf) / 1000;
+        last_update_time = current_time;
 
-        const is_connected = irsdk.has_connection();
+        overlay.update(dt);
+
+        const is_connected = overlay.irsdk.has_connection();
         if (is_connected != was_connected) {
             update_tray_icon(is_connected);
         }
         was_connected = is_connected;
+
+        const expected_dt = 1.0 / 60.0;
+        if (dt < expected_dt) {
+            const milis: i32 = @intFromFloat((expected_dt - dt) * 1000.0);
+            win.Sleep(milis);
+        }
 
         try draw(window_handle);
     }
@@ -405,20 +414,7 @@ pub fn draw(hwnd: win.HWND) !void {
     gl.clearColor(0, 0, 0, 0.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    const wwidth = @as(gl.GLfloat, @floatFromInt(window_width));
-    const wheight = @as(gl.GLfloat, @floatFromInt(window_height));
-
-    gl.loadIdentity();
-
-    gl.enable(gl.LINE_SMOOTH);
-    gl.lineWidth(10);
-
-    gl.begin(gl.LINES);
-    {
-        gl.vertex2f(wwidth * 0.1, wheight * 0.4);
-        gl.vertex2f(wwidth * 0.9, wheight * 0.6);
-    }
-    gl.end();
+    overlay.draw(.{ .x = window_width, .y = window_height });
 
     gl.flush();
 
@@ -426,51 +422,7 @@ pub fn draw(hwnd: win.HWND) !void {
     defer _ = win.ReleaseDC(hwnd, dc);
 
     _ = win.SwapBuffers(dc);
-
-    // rl.BeginDrawing();
-    // rl.ClearBackground(.{ .r = 0, .g = 0, .b = 0, .a = 0 });
-    //
-    // bar_offset = 0;
-    // draw_pedal_bar(clutch_percentage.*, rl.BLUE);
-    // draw_pedal_bar(brake_percentage.*, rl.RED);
-    // draw_pedal_bar(throttle_percentage.*, rl.GREEN);
-    //
-    // bar_offset += bar_width;
-    // const text_size = 50;
-    // var text_y_pos: i32 = 0;
-    //
-    // var constr: []const u8 = "Status: Disconnected";
-    // var constr_col = rl.RED;
-    // if (irsdk.has_connection()) {
-    //     constr = "Status: Connected";
-    //     constr_col = rl.GREEN;
-    // }
-    // rl.DrawText(constr.ptr, bar_offset, text_y_pos, text_size, constr_col);
-    // text_y_pos += text_size * 2;
-    //
-    // const clutchstr = try std.fmt.allocPrintZ(frame_allocator, "clutch: {d}%", .{@round(clutch_percentage.* * 100)});
-    // rl.DrawText(clutchstr.ptr, bar_offset, text_y_pos, text_size, rl.BLUE);
-    // text_y_pos += text_size;
-    //
-    // const brakestr = try std.fmt.allocPrintZ(frame_allocator, "brake: {d}%", .{@round(brake_percentage.* * 100)});
-    // rl.DrawText(brakestr.ptr, bar_offset, text_y_pos, text_size, rl.RED);
-    // text_y_pos += text_size;
-    //
-    // const throttlestr = try std.fmt.allocPrintZ(frame_allocator, "throttle: {d}%", .{@round(throttle_percentage.* * 100)});
-    // rl.DrawText(throttlestr.ptr, bar_offset, text_y_pos, text_size, rl.GREEN);
-    // text_y_pos += text_size;/
-    //
-    // rl.EndDrawing();
 }
-
-// pub fn draw_pedal_bar(percentage: f32, color: rl.Color) void {
-//     const height_in_window_space: c_int = @intFromFloat(@round(percentage * @as(f32, @floatFromInt(window_height))));
-//     const inverted_y = height_in_window_space;
-//
-//     rl.DrawRectangle(bar_offset, inverted_y, bar_width, height_in_window_space, color);
-//
-//     bar_offset += bar_width;
-// }
 
 fn gl_debug_callback(source: gl.GLenum, msg_type: gl.GLenum, id: gl.GLuint, severity: gl.GLenum, length: gl.GLsizei, message: [*:0]const gl.GLchar, userParam: ?*const anyopaque) callconv(.C) void {
     _ = source;

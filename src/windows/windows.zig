@@ -234,6 +234,9 @@ pub extern "kernel32" fn MapViewOfFile(hFileMappingObject: ?HANDLE, dwDesiredAcc
 pub extern "kernel32" fn UnmapViewOfFile(lpBaseAddress: ?*const anyopaque) callconv(.C) BOOL;
 pub extern "kernel32" fn OpenEventW(dwDesiredAccess: DWORD, bInheritHandle: BOOL, lpName: ?LPCWSTR) callconv(.C) ?HANDLE;
 pub extern "kernel32" fn FormatMessageW(dwFlags: DWORD, lpSource: ?LPCVOID, dwMessageId: DWORD, dwLanguageId: DWORD, lpBuffer: LPWSTR, nSize: DWORD, Arguments: ?*va_list) callconv(.C) DWORD;
+pub extern "kernel32" fn QueryPerformanceFrequency(lpFrequency: *i64) callconv(.C) BOOL;
+pub extern "kernel32" fn QueryPerformanceCounter(lpPerformanceCount: *i64) callconv(.C) BOOL;
+pub extern "kernel32" fn Sleep(dwMilliseconds: DWORD) callconv(.C) void;
 pub extern "user32" fn DefWindowProcW(hHwnd: ?HWND, Msg: u32, wParam: WPARAM, lParam: LPARAM) callconv(.C) LRESULT;
 pub extern "user32" fn GetLastError() callconv(.C) DWORD;
 pub extern "user32" fn SetLastError(dwErrCode: DWORD) callconv(.C) void;
