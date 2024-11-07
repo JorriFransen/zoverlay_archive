@@ -11,3 +11,16 @@ pub fn Vector2(comptime T: type) type {
         }
     };
 }
+
+pub fn Rect(comptime T: type) type {
+    return struct {
+        left: T,
+        right: T,
+        top: T,
+        bottom: T,
+
+        fn init(left: T, right: T, top: T, bottom: T) @This() {
+            return @This(){ .left = left, .right = right, .top = top, .bottom = bottom };
+        }
+    };
+}

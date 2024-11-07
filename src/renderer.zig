@@ -1,0 +1,85 @@
+const win = @import("windows/windows.zig");
+
+const gll = @import("glloader.zig");
+const gl = gll.gl;
+
+const m = @import("math.zig");
+pub const Vector2i = m.Vector2(gl.GLint);
+pub const Rect = m.Rect(i32);
+
+var dc: win.HDC = undefined;
+
+pub const Color = struct {
+    red: f32 = 0,
+    green: f32 = 0,
+    blue: f32 = 0,
+    alpha: f32 = 1,
+
+    pub const RED = Color{ .red = 1, .green = 0, .blue = 0, .alpha = 1 };
+    pub const GREEN = Color{ .red = 0, .green = 1, .blue = 0, .alpha = 1 };
+    pub const BLUE = Color{ .red = 0, .green = 0, .blue = 1, .alpha = 1 };
+    pub const WHITE = Color{ .red = 1, .green = 1, .blue = 1, .alpha = 1 };
+    pub const BLACK = Color{ .red = 0, .green = 0, .blue = 0, .alpha = 1 };
+};
+
+pub fn start(hwnd: win.HWND) void {
+    dc = win.GetDC(hwnd).?;
+
+    gl.clearColor(0, 0, 0, 0.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    gl.loadIdentity();
+}
+
+pub fn end(hwnd: win.HWND) void {
+    _ = win.SwapBuffers(dc);
+    _ = win.ReleaseDC(hwnd, dc);
+}
+
+inline fn im_color(c: *const Color) void {
+    gl.color4fv(@ptrCast(c));
+}
+
+inline fn im_vertex(v: *const Vector2i) void {
+    gl.vertex2iv(@ptrCast(v));
+}
+
+pub fn im_rect(r: Rect, c: Color) void {
+    const p1 = Vector2i{ .x = r.left, .y = r.top };
+    const p2 = Vector2i{ .x = r.left, .y = r.bottom };
+    const p3 = Vector2i{ .x = r.right, .y = r.bottom };
+    const p4 = Vector2i{ .x = r.right, .y = r.top };
+
+    gl.begin(gl.TRIANGLES);
+    {
+        im_color(&c);
+
+        im_vertex(&p1);
+        im_vertex(&p2);
+        im_vertex(&p4);
+
+        im_vertex(&p4);
+        im_vertex(&p2);
+        im_vertex(&p3);
+    }
+    gl.end();
+}
+
+pub const Lines_Params = struct {
+    color: Color = Color.WHITE,
+    width: i32 = 1,
+};
+
+pub fn im_lines(points: []Vector2i, params: Lines_Params) void {
+    gl.lineWidth(@floatFromInt(params.width));
+
+    gl.begin(gl.LINE_STRIP);
+    {
+        im_color(&params.color);
+
+        for (points) |point| {
+            im_vertex(&point);
+        }
+    }
+    gl.end();
+}

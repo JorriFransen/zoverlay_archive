@@ -2,6 +2,7 @@ const std = @import("std");
 const math = std.math;
 
 const overlay = @import("overlay.zig");
+const renderer = overlay.renderer;
 
 const builtin = @import("builtin");
 
@@ -91,7 +92,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         .TOPMOST = 1,
         .LAYERED = 1,
         .TRANSPARENT = 1,
-        .NOACTIVATE = 1,
+        // .NOACTIVATE = 1,
     };
     const style = win.WINDOW_STYLE{
         .POPUP = 1,
@@ -253,7 +254,9 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
             win.Sleep(milis);
         }
 
-        try draw(window_handle);
+        renderer.start(window_handle);
+        overlay.draw(.{ .x = window_width, .y = window_height });
+        renderer.end(window_handle);
     }
 
     if (builtin.mode == .Debug) {
@@ -371,9 +374,16 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
             return 0;
         },
 
-        win.WM_NCHITTEST => {
-            return win.HTNOWHERE;
+        win.WM_KEYDOWN => {
+            if (wParam == win.VK_SPACE) {
+                std.log.debug("Space down...", .{});
+            }
+            return 0;
         },
+
+        // win.WM_NCHITTEST => {
+        //     return win.HTNOWHERE;
+        // },
 
         else => {
             return win.DefWindowProcW(hwnd, uMsg, wParam, lParam);
@@ -408,20 +418,6 @@ fn show_tray_context_menu(hwnd: win.HWND, pos: win.POINT) void {
     } else {
         std.log.debug("Failed to load menu", .{});
     }
-}
-
-pub fn draw(hwnd: win.HWND) !void {
-    gl.clearColor(0, 0, 0, 0.0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-    overlay.draw(.{ .x = window_width, .y = window_height });
-
-    gl.flush();
-
-    const dc = win.GetDC(hwnd);
-    defer _ = win.ReleaseDC(hwnd, dc);
-
-    _ = win.SwapBuffers(dc);
 }
 
 fn gl_debug_callback(source: gl.GLenum, msg_type: gl.GLenum, id: gl.GLuint, severity: gl.GLenum, length: gl.GLsizei, message: [*:0]const gl.GLchar, userParam: ?*const anyopaque) callconv(.C) void {
