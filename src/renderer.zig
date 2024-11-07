@@ -15,11 +15,17 @@ pub const Color = struct {
     blue: f32 = 0,
     alpha: f32 = 1,
 
+    pub fn set_alpha(this: *const @This(), a: f32) @This() {
+        var result = this.*;
+        result.alpha = a;
+        return result;
+    }
+
     pub const RED = Color{ .red = 1, .green = 0, .blue = 0, .alpha = 1 };
     pub const GREEN = Color{ .red = 0, .green = 1, .blue = 0, .alpha = 1 };
     pub const BLUE = Color{ .red = 0, .green = 0, .blue = 1, .alpha = 1 };
     pub const WHITE = Color{ .red = 1, .green = 1, .blue = 1, .alpha = 1 };
-    pub const BLACK = Color{ .red = 0, .green = 0, .blue = 0, .alpha = 1 };
+    pub const BLACK = Color{ .red = 0.004, .green = 0.004, .blue = 0.004, .alpha = 1 }; // Pure black will be transparent in edit mode!
 };
 
 pub fn start(hwnd: win.HWND) void {

@@ -225,6 +225,24 @@ pub const HWND_NOTOPMOST = ccast(HWND, -2); // Places the window above all non-t
 pub const HWND_TOP = ccast(HWND, 0); // Places the window at the top of the Z order.
 pub const HWND_TOPMOST = ccast(HWND, -1); // Places the window above all non-topmost windows. The window maintains its topmost position even when it is deactivated.
 
+pub const MF_BYCOMMAND = 0x00000000; // Indicates that the uPosition parameter gives the identifier of the menu item. The MF_BYCOMMAND flag is the default if neither the MF_BYCOMMAND nor MF_BYPOSITION flag is specified.
+pub const MF_BYPOSITION = 0x00000400; // Indicates that the uPosition parameter gives the zero-based relative position of the menu item.
+pub const MF_BITMAP = 0x00000004; // Uses a bitmap as the menu item. The lpNewItem parameter contains a handle to the bitmap.
+pub const MF_CHECKED = 0x00000008; // Places a check mark next to the item. If your application provides check-mark bitmaps (see the SetMenuItemBitmaps function), this flag displays a selected bitmap next to the menu item.
+pub const MF_DISABLED = 0x00000002; // Disables the menu item so that it cannot be selected, but this flag does not gray it.
+pub const MF_ENABLED = 0x00000000; // Enables the menu item so that it can be selected and restores it from its grayed state.
+pub const MF_GRAYED = 0x00000001; // Disables the menu item and grays it so that it cannot be selected.
+pub const MF_MENUBARBREAK = 0x00000020; // Functions the same as the MF_MENUBREAK flag for a menu bar. For a drop-down menu, submenu, or shortcut menu, the new column is separated from the old column by a vertical line.
+pub const MF_MENUBREAK = 0x00000040; // Places the item on a new line (for menu bars) or in a new column (for a drop-down menu, submenu, or shortcut menu) without separating columns.
+pub const MF_OWNERDRAW = 0x00000100; // Specifies that the item is an owner-drawn item. Before the menu is displayed for the first time, the window that owns the menu receives a WM_MEASUREITEM message to retrieve the width and height of the menu item. The WM_DRAWITEM message is then sent to the window procedure of the owner window whenever the appearance of the menu item must be updated.
+pub const MF_POPUP = 0x00000010; // Specifies that the menu item opens a drop-down menu or submenu. The uIDNewItem parameter specifies a handle to the drop-down menu or submenu. This flag is used to add a menu name to a menu bar or a menu item that opens a submenu to a drop-down menu, submenu, or shortcut menu.
+pub const MF_SEPARATOR = 0x00000800; // Draws a horizontal dividing line. This flag is used only in a drop-down menu, submenu, or shortcut menu. The line cannot be grayed, disabled, or highlighted. The lpNewItem and uIDNewItem parameters are ignored.
+pub const MF_STRING = 0x00000000; // Specifies that the menu item is a text string; the lpNewItem parameter is a pointer to the string.
+pub const MF_UNCHECKED = 0x00000000; // Does not place a check mark next to the item (the default). If your application supplies check-mark bitmaps (see the SetMenuItemBitmaps function), this flag displays a clear bitmap next to the menu item.
+
+pub const LWA_ALPHA = 0x00000002; // Use bAlpha to determine the opacity of the layered window.
+pub const LWA_COLORKEY = 0x00000001; // Use crKey as the transparency color.
+
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
 pub extern "kernel32" fn FreeLibrary(hLibModule: ?HMODULE) callconv(.C) BOOL;
@@ -255,7 +273,9 @@ pub extern "user32" fn ReleaseDC(hWnd: ?HWND, hDC: ?HDC) callconv(.C) i32;
 pub extern "user32" fn GetSystemMetrics(nIndex: SYSTEM_METRICS_INDEX) callconv(.C) i32;
 pub extern "user32" fn LoadCursorW(hInstance: ?HINSTANCE, lpCursorName: LPCWSTR) callconv(.C) ?HCURSOR;
 pub extern "user32" fn GetWindowLongPtrW(hWnd: HWND, nIndex: c_int) callconv(.C) LONG_PTR;
+pub extern "user32" fn GetWindowLongW(hWnd: HWND, nIndex: c_int) callconv(.C) LONG;
 pub extern "user32" fn SetWindowLongPtrW(hWnd: HWND, nIndex: c_int, dwNewLong: LONG_PTR) callconv(.C) LONG_PTR;
+pub extern "user32" fn SetWindowLongW(hWnd: HWND, nIndex: c_int, dwNewLong: LONG) callconv(.C) LONG;
 pub extern "user32" fn SetLayeredWindowAttributes(hWnd: HWND, crKey: COLORREF, bAlpha: BYTE, dwFlags: DWORD) callconv(.C) BOOL;
 pub extern "user32" fn LoadIconW(hInstance: ?HINSTANCE, lpIconName: ResourceNamePtrW) callconv(.C) HICON;
 pub extern "user32" fn LoadImageW(hInst: ?HINSTANCE, name: ResourceNamePtrW, @"type": UINT, cx: c_int, cy: c_int, fuLoad: UINT) callconv(.C) ?HANDLE;
@@ -269,6 +289,8 @@ pub extern "user32" fn SetMenu(hWnd: ?HWND, hMenu: HMENU) callconv(.C) BOOL;
 pub extern "user32" fn GetMenu(hWnd: HWND) callconv(.C) ?HMENU;
 pub extern "user32" fn DestroyMenu(hMenu: HMENU) callconv(.C) BOOL;
 pub extern "user32" fn GetSubMenu(hMenu: HMENU, nPos: c_int) callconv(.C) ?HMENU;
+pub extern "user32" fn ModifyMenuW(hMenu: HMENU, uPosition: UINT, uFlags: UINT, uIDNewItem: *UINT, lpNewItem: ?LPCWSTR) callconv(.C) BOOL;
+pub extern "user32" fn CheckMenuItem(hMenu: HMENU, uIDCheckItem: UINT, uCheck: UINT) callconv(.C) DWORD;
 pub extern "user32" fn TrackPopupMenuEx(hMenu: HMENU, uFlags: UINT, x: c_int, y: c_int, hwnd: HWND, lptpm: ?LPTPMPARAMS) callconv(.C) BOOL;
 pub extern "user32" fn ClientToScreen(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
 pub extern "user32" fn ScreenToClient(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;

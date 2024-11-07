@@ -8,8 +8,14 @@ pub const Color = renderer.Color;
 pub const Vector2i = renderer.Vector2i;
 pub const Rect = renderer.Rect;
 
+const win = @import("windows/windows.zig");
+
 const gll = @import("glloader.zig");
 const gl = gll.gl;
+
+pub var edit_mode = false;
+pub const box_color = Color.BLACK.set_alpha(0.8);
+pub var graph_rect = Rect{ .left = 50, .right = 400, .bottom = 50, .top = 400 };
 
 var var_watches = [_]irsdk.Watched_Var{
     .{ .name = "Clutch", .type = .Float },
@@ -40,6 +46,29 @@ pub fn update(dt: f64) void {
     throttle_sample_buffer.put(.{ .value = throttle_percentage.* });
 }
 
+pub fn toggle_edit_mode(hwnd: win.HWND) void {
+    edit_mode = !edit_mode;
+
+    var ex_style: win.WINDOW_EX_STYLE = @bitCast(win.GetWindowLongW(hwnd, win.GWL_EXSTYLE));
+
+    if (edit_mode) {
+        ex_style.TRANSPARENT = 0;
+        _ = win.ShowWindow(hwnd, .{ .SHOWNORMAL = 1 });
+        _ = win.SetForegroundWindow(hwnd);
+        _ = win.SetLayeredWindowAttributes(hwnd, 0x00000000, 0, win.LWA_COLORKEY);
+    } else {
+        ex_style.TRANSPARENT = 1;
+        _ = win.ShowWindow(hwnd, .{ .SHOWNOACTIVATE = 1 });
+        _ = win.SetLayeredWindowAttributes(hwnd, 0, 0, 0);
+
+        // Handle transparency when EX_TRANSPARENT is set
+        const margins = win.MARGINS.init(-1);
+        _ = win.DwmExtendFrameIntoClientArea(hwnd, &margins);
+    }
+
+    _ = win.SetWindowLongW(hwnd, win.GWL_EXSTYLE, @bitCast(ex_style));
+}
+
 pub fn draw(window_size: Vector2i) void {
     // if (!irsdk.has_connection()) return;
 
@@ -62,7 +91,8 @@ pub fn draw(window_size: Vector2i) void {
         sample_idx += 1;
     }
 
-    renderer.im_rect(.{ .left = 50, .right = 400, .bottom = 50, .top = 400 }, Color.BLUE);
+    const bc = if (edit_mode) Color.BLUE else box_color;
+    renderer.im_rect(graph_rect, bc);
 
     renderer.im_lines(&graph_points, .{ .color = Color.GREEN, .width = 2 });
 }

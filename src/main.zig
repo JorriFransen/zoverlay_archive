@@ -1,4 +1,6 @@
 const std = @import("std");
+const assert = std.debug.assert;
+const dlog = std.log.debug;
 const math = std.math;
 
 const overlay = @import("overlay.zig");
@@ -83,16 +85,16 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         try win.report_error();
     }
 
-    const screen_width = win.GetSystemMetrics(.CXSCREEN);
+    const screen_width = win.GetSystemMetrics(.CXSCREEN) + 1;
     const screen_height = win.GetSystemMetrics(.CYSCREEN);
 
-    std.log.debug("Screen dimensions: {},{}", .{ screen_width, screen_height });
+    dlog("Screen dimensions: {},{}", .{ screen_width, screen_height });
 
     const ex_style = win.WINDOW_EX_STYLE{
         .TOPMOST = 1,
         .LAYERED = 1,
         .TRANSPARENT = 1,
-        // .NOACTIVATE = 1,
+        .NOACTIVATE = 1,
     };
     const style = win.WINDOW_STYLE{
         .POPUP = 1,
@@ -131,10 +133,10 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     _ = win.LoadStringW(instance, win.IDS_TRAY_TIP, @ptrCast(&nid.szTip), nid.szTip.len);
 
     var icon_result = win.Shell_NotifyIconW(win.NIM_ADD, &nid);
-    std.debug.assert(icon_result != 0);
+    assert(icon_result != 0);
 
     icon_result = win.Shell_NotifyIconW(win.NIM_SETVERSION, &nid);
-    std.debug.assert(icon_result != 0);
+    assert(icon_result != 0);
 
     defer _ = win.Shell_NotifyIconW(win.NIM_DELETE, &nid);
 
@@ -143,7 +145,9 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     _ = win.ShowWindow(window_handle, @bitCast(cmd_show));
     _ = win.ShowWindow(window_handle, .{ .SHOWNOACTIVATE = 1 });
 
-    try update_window_transparency(window_handle);
+    // Handle transparency when EX_TRANSPARENT is set
+    const margins = win.MARGINS.init(-1);
+    _ = win.DwmExtendFrameIntoClientArea(window_handle, &margins);
 
     const dc = win.GetDC(window_handle).?;
 
@@ -163,8 +167,8 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         return error.GL_Error;
     }
 
-    std.debug.assert(wgl.ARB_create_context);
-    std.debug.assert(wgl.ARB_create_context_profile);
+    assert(wgl.ARB_create_context);
+    assert(wgl.ARB_create_context_profile);
 
     const attribs = [_]c_int{
         wgl.CONTEXT_MAJOR_VERSION_ARB, 4,
@@ -176,7 +180,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     if (wgl.createContextAttribsARB(dc, null, @ptrCast(&attribs))) |context| {
         gl_context = context;
     } else {
-        std.debug.assert(false);
+        assert(false);
     }
 
     if (wgl.makeCurrent(dc, gl_context) == win.FALSE) {
@@ -193,8 +197,8 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     gl.debugMessageCallback(gl_debug_callback, null);
 
     // First time WM_SIZE is send there is no gl context yet, so foce the resize now
-    std.debug.assert(window_width == screen_width);
-    std.debug.assert(window_height == screen_height);
+    window_width = screen_width;
+    window_height = screen_height;
     handle_window_resize(window_width, window_height);
 
     var profile: gl.GLint = undefined;
@@ -217,12 +221,12 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     var qpf_int: i64 = undefined;
     const qpf_res = win.QueryPerformanceFrequency(&qpf_int);
-    std.debug.assert(qpf_res != 0);
+    assert(qpf_res != 0);
     const qpf: f64 = @as(f64, @floatFromInt(qpf_int)) / 1000.0;
 
     var last_update_time: i64 = undefined;
     var qpc_res = win.QueryPerformanceCounter(&last_update_time);
-    std.debug.assert(qpc_res != 0);
+    assert(qpc_res != 0);
 
     running: while (true) {
         while (win.PeekMessageW(&msg, null, 0, 0, .{ .REMOVE = 1 }) == win.TRUE) {
@@ -236,7 +240,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
         var current_time: i64 = undefined;
         qpc_res = win.QueryPerformanceCounter(&current_time);
-        std.debug.assert(qpc_res != 0);
+        assert(qpc_res != 0);
         const dt = (@as(f64, @floatFromInt(current_time - last_update_time)) / qpf) / 1000;
         last_update_time = current_time;
 
@@ -267,12 +271,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 fn update_tray_icon(connected: bool) void {
     nid.hIcon = if (connected) icon else icon_mono;
     const icon_result = win.Shell_NotifyIconW(win.NIM_MODIFY, &nid);
-    std.debug.assert(icon_result != 0);
-}
-
-fn update_window_transparency(window_handle: win.HWND) !void {
-    const margins = win.MARGINS.init(-1);
-    _ = win.DwmExtendFrameIntoClientArea(window_handle, &margins);
+    assert(icon_result != 0);
 }
 
 fn init_gl_extensions(instance: win.HINSTANCE, gl_lib: win.HMODULE) !void {
@@ -308,7 +307,7 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
             window_width = win.LOWORD(lParam);
             window_height = win.HIWORD(lParam);
 
-            std.log.debug("Resized window to: {},{}", .{ window_width, window_height });
+            dlog("Resized window to: {},{}", .{ window_width, window_height });
 
             if (gl_context != null) {
                 handle_window_resize(window_width, window_height);
@@ -340,7 +339,7 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
 
                 else => {
                     // const x = win.GET_X_LPARAM(wParam);
-                    // if (event != win.WM_MOUSEMOVE) std.log.debug("Tray event: {}, x: {}", .{ event, x });
+                    // if (event != win.WM_MOUSEMOVE) dlog("Tray event: {}, x: {}", .{ event, x });
                 },
             }
             return 0;
@@ -350,8 +349,12 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
             if (win.HIWORD(wParam) == 0) { // Menu command
                 const command = win.LOWORD(wParam);
                 switch (command) {
-                    win.IDM_QUIT => {
+                    win.IDM_EXIT => {
                         win.PostQuitMessage(0);
+                    },
+
+                    win.IDM_EDIT => {
+                        overlay.toggle_edit_mode(hwnd);
                     },
 
                     win.IDM_SETTINGS => {
@@ -359,25 +362,41 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
                         switch (rsp) {
                             win.IDYES => _ = win.MessageBoxW(hwnd, W("OK"), W("OK"), win.MB_OK | win.MB_ICONQUESTION),
                             win.IDNO => _ = win.MessageBoxW(hwnd, W("YES"), W("NO"), win.MB_OKCANCEL),
-                            else => std.log.debug("Unexpected result from messagebox: {}", .{rsp}),
+                            else => dlog("Unexpected result from messagebox: {}", .{rsp}),
                         }
-
-                        _ = win.ShowWindow(hwnd, .{});
-                        _ = win.ShowWindow(hwnd, .{ .SHOWNOACTIVATE = 1 });
                     },
 
                     else => {
-                        std.log.debug("Unknown menu command: {}", .{command});
+                        dlog("Unknown menu command: {}", .{command});
                     },
                 }
             }
             return 0;
         },
 
+        win.WM_DWMCOMPOSITIONCHANGED, win.WM_DWMNCRENDERINGCHANGED, win.WM_DWMCOLORIZATIONCOLORCHANGED => {
+            dlog("DWM event", .{});
+            return 0;
+        },
+
         win.WM_KEYDOWN => {
             if (wParam == win.VK_SPACE) {
-                std.log.debug("Space down...", .{});
+                dlog("Space down...", .{});
             }
+
+            if (wParam == win.VK_ESCAPE and overlay.edit_mode) {
+                overlay.toggle_edit_mode(hwnd);
+            }
+            return 0;
+        },
+
+        win.WM_LBUTTONDOWN => {
+            dlog("Mouse down...", .{});
+            return 0;
+        },
+
+        win.WM_MOUSEMOVE => {
+            // dlog("Mouse move lParam: {}, wParam: {}", .{ lParam, wParam });
             return 0;
         },
 
@@ -406,6 +425,10 @@ fn show_tray_context_menu(hwnd: win.HWND, pos: win.POINT) void {
         if (win.GetSubMenu(menu, 0)) |sub_menu| {
             _ = win.SetForegroundWindow(hwnd);
 
+            const checked_flag: win.UINT = if (overlay.edit_mode) win.MF_CHECKED else win.MF_UNCHECKED;
+
+            _ = win.CheckMenuItem(sub_menu, win.IDM_EDIT, win.MF_BYCOMMAND | checked_flag);
+
             var uflags: win.UINT = win.TPM_RIGHTBUTTON;
             if (win.GetSystemMetrics(.MENUDROPALIGNMENT) != 0) {
                 uflags |= win.TPM_RIGHTALIGN;
@@ -416,7 +439,7 @@ fn show_tray_context_menu(hwnd: win.HWND, pos: win.POINT) void {
             _ = win.TrackPopupMenuEx(sub_menu, uflags, pos.x, pos.y, hwnd, null);
         }
     } else {
-        std.log.debug("Failed to load menu", .{});
+        dlog("Failed to load menu", .{});
     }
 }
 
@@ -426,7 +449,7 @@ fn gl_debug_callback(source: gl.GLenum, msg_type: gl.GLenum, id: gl.GLuint, seve
     _ = length;
     _ = userParam;
 
-    std.log.debug("GL DEBUG CALLBACK: {s} type = 0x{x}, severity = 0x{x}, message = \"{s}\"", .{
+    dlog("GL DEBUG CALLBACK: {s} type = 0x{x}, severity = 0x{x}, message = \"{s}\"", .{
         if (msg_type == gl.DEBUG_TYPE_ERROR) "** GL ERROR **" else "",
         msg_type,
         severity,

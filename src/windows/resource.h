@@ -8,4 +8,5 @@
 #define IDC_TRAY_CONTEXT_MENU 301
 
 #define IDM_SETTINGS 401
-#define IDM_QUIT 402
+#define IDM_EDIT 402
+#define IDM_EXIT 403
