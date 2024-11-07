@@ -1,4 +1,5 @@
 const std = @import("std");
+const assert = std.debug.assert;
 const dlog = std.log.debug;
 const zeroinit = std.mem.zeroes;
 
@@ -14,11 +15,11 @@ const win = @import("windows/windows.zig");
 const gll = @import("glloader.zig");
 const gl = gll.gl;
 
-pub const box_color = Color.BLACK.set_alpha(0.8);
-
 pub var edit_mode = false;
 pub var cursor: win.HCURSOR = undefined;
-pub var graph_rect = Rect{ .left = 50, .right = 400, .bottom = 50, .top = 400 };
+
+const box_color = Color.BLACK.set_alpha(0.8);
+const edit_border_width = 2;
 
 var move_rect: ?*Rect = null;
 var move_offset: Vector2i = undefined;
@@ -60,6 +61,42 @@ pub const Input_State = struct {
     }
 };
 
+const Widget = struct {
+    const Update_FN = *const fn (widget: *const Widget, dt: f64, input: *const Input_State) void;
+    const Draw_FN = *const fn (widget: *const Widget) void;
+
+    rect: Rect,
+
+    update: Update_FN,
+    draw: Draw_FN,
+
+    fn edit_client_rect(this: *const Widget) Rect {
+        const r = this.rect;
+        assert(r.right - r.left > edit_border_width * 2);
+        assert(r.top - r.bottom > edit_border_width * 2);
+
+        return .{
+            .left = r.left + edit_border_width,
+            .right = r.right - edit_border_width,
+            .bottom = r.bottom + edit_border_width,
+            .top = r.top - edit_border_width,
+        };
+    }
+};
+
+var widgets = [_]Widget{
+    .{
+        .rect = .{ .left = 50, .bottom = 50, .right = 400, .top = 400 },
+        .update = update_graph,
+        .draw = draw_graph,
+    },
+    .{
+        .rect = .{ .left = 510, .bottom = 510, .right = 800, .top = 800 },
+        .update = update_graph,
+        .draw = draw_graph,
+    },
+};
+
 pub fn init(hWnd: win.HWND, w_size: Vector2i) void {
     hwnd = hWnd;
     window_size = w_size;
@@ -73,42 +110,64 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) void {
     cursor = default_cursor;
 }
 
-pub fn update(dt: f64, input: *Input_State) void {
+pub fn update(dt: f64, input: *const Input_State) void {
     _ = dt;
 
-    const hover_rect = update_intersections(input);
+    const intersection = update_intersections(input);
 
     if (!edit_mode) {
         irsdk.update();
-        throttle_sample_buffer.put(.{ .value = throttle_percentage.* });
     } else {
-        if (hover_rect) |hrect| {
+        if (intersection) |is| {
             if (input.lbutton_pressed) {
-                move_rect = hrect;
-                move_offset = input.mouse_pos.sub(hrect.pos_bl());
+                move_rect = if (is.type == .Client) is.rect else null;
+                move_offset = input.mouse_pos.sub(is.rect.pos_bl());
             }
         }
 
-        if (input.lbutton_released) {
-            move_rect = null;
-        }
-
         if (move_rect) |mrect| {
-            mrect.move_bl(input.mouse_pos.sub(move_offset));
+            if (input.lbutton_released) {
+                move_rect = null;
+            } else {
+                mrect.move_bl(input.mouse_pos.sub(move_offset));
+            }
         }
     }
 }
 
-pub fn update_intersections(input: *const Input_State) ?*Rect {
-    var result: ?*Rect = null;
+fn update_graph(_: *const Widget, _: f64, _: *const Input_State) void {
+    if (!edit_mode) throttle_sample_buffer.put(.{ .value = throttle_percentage.* });
+}
+
+const Intersect_Result = struct {
+    const Type = enum {
+        Client,
+        Border,
+    };
+
+    type: Type,
+    rect: *Rect,
+};
+
+fn update_intersections(input: *const Input_State) ?Intersect_Result {
+    var result: ?Intersect_Result = null;
 
     const old_cursor = cursor;
     cursor = default_cursor;
 
     if (edit_mode) {
-        if (graph_rect.intersects_point(input.mouse_pos)) {
-            cursor = move_cursor;
-            result = &graph_rect;
+        for (&widgets) |*widget| {
+            if (widget.edit_client_rect().intersects_point(input.mouse_pos)) {
+                cursor = move_cursor;
+                result = .{ .type = .Client, .rect = &widget.rect };
+                break;
+            }
+
+            if (widget.rect.intersects_point(input.mouse_pos)) {
+                cursor = resize_cursor;
+                result = .{ .type = .Border, .rect = &widget.rect };
+                break;
+            }
         }
     }
 
@@ -142,8 +201,21 @@ pub fn toggle_edit_mode() void {
 }
 
 pub fn draw() void {
-    // if (!irsdk.has_connection()) return;
+    if (edit_mode) {
+        for (&widgets) |widget| {
+            // border rect
+            renderer.im_rect(widget.rect, .{ .red = 0.5, .green = 0.5, .blue = 0.5, .alpha = 0.9 });
 
+            renderer.im_rect(widget.edit_client_rect(), .{ .red = 0.3, .green = 0.3, .blue = 0.3, .alpha = 0.9 });
+        }
+    } else {
+        for (&widgets) |*widget| {
+            widget.draw(widget);
+        }
+    }
+}
+
+fn draw_graph(widget: *const Widget) void {
     const wwidth = @as(gl.GLfloat, @floatFromInt(window_size.x));
     const wheight = @as(gl.GLfloat, @floatFromInt(window_size.y));
 
@@ -163,9 +235,7 @@ pub fn draw() void {
         sample_idx += 1;
     }
 
-    const bc = if (edit_mode) Color.BLUE else box_color;
-    renderer.im_rect(graph_rect, bc);
-
+    renderer.im_rect(widget.rect, box_color);
     renderer.im_lines(&graph_points, .{ .color = Color.GREEN, .width = 2 });
 }
 
