@@ -244,6 +244,12 @@ pub const MF_UNCHECKED = 0x00000000; // Does not place a check mark next to the 
 pub const LWA_ALPHA = 0x00000002; // Use bAlpha to determine the opacity of the layered window.
 pub const LWA_COLORKEY = 0x00000001; // Use crKey as the transparency color.
 
+pub const MOD_ALT = 0x0001; // Either ALT key must be held down.
+pub const MOD_CONTROL = 0x0002; // Either CTRL key must be held down.
+pub const MOD_NOREPEAT = 0x4000; // Changes the hotkey behavior so that the keyboard auto-repeat does not yield multiple hotkey notifications. Windows Vista: This flag is not supported.
+pub const MOD_SHIFT = 0x0004; // Either SHIFT key must be held down.
+pub const MOD_WIN = 0x0008; // Either WINDOWS key must be held down. These keys are labeled with the Windows logo. Keyboard shortcuts that involve the WINDOWS key are reserved for use by the operating system.
+
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
 pub extern "kernel32" fn FreeLibrary(hLibModule: ?HMODULE) callconv(.C) BOOL;
@@ -299,6 +305,7 @@ pub extern "user32" fn GetCursorPos(lpPoint: LPPOINT) callconv(.C) BOOL;
 pub extern "user32" fn MessageBoxW(hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
 pub extern "user32" fn ShellMessageBoxW(hAppInst: ?HINSTANCE, hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
 pub extern "user32" fn GetMouseMovePointsEx(cbSize: UINT, lppt: *MOUSEMOVEPOINT, lpptBuf: [*c]MOUSEMOVEPOINT, nBufPoints: c_int, resolution: DWORD) callconv(.C) c_int;
+pub extern "user32" fn RegisterHotKey(hWnd: ?HWND, id: c_int, fsModifiers: UINT, vk: UINT) callconv(.C) BOOL;
 // pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
 // pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
 // pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;

@@ -14,6 +14,8 @@ const wgl = gll.wgl;
 
 const win = @import("windows/windows.zig");
 const WM_APP_NOTIFYCALLBACK = win.WM_APP + 1;
+const WM_HOTKEY_TOGGLE_EDIT = 1;
+const WM_HOTKEY_QUIT = 2;
 
 const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
@@ -216,6 +218,11 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     const glsl_version_str = gl.getString(gl.SHADING_LANGUAGE_VERSION).?;
     std.log.info("GLSL_VERSION: {s}", .{glsl_version_str});
 
+    var hotkey_res = win.RegisterHotKey(window_handle, WM_HOTKEY_TOGGLE_EDIT, win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F7);
+    assert(hotkey_res != 0);
+    hotkey_res = win.RegisterHotKey(window_handle, WM_HOTKEY_QUIT, win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F8);
+    assert(hotkey_res != 0);
+
     overlay.init();
 
     var msg: win.MSG = undefined;
@@ -331,6 +338,21 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
 
         win.WM_DESTROY => {
             win.PostQuitMessage(0);
+            return 0;
+        },
+
+        win.WM_HOTKEY => {
+            switch (wParam) {
+                WM_HOTKEY_TOGGLE_EDIT => {
+                    overlay.toggle_edit_mode(hwnd);
+                },
+
+                WM_HOTKEY_QUIT => {
+                    win.PostQuitMessage(0);
+                },
+
+                else => {},
+            }
             return 0;
         },
 

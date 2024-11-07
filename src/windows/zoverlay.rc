@@ -14,7 +14,7 @@ BEGIN
     POPUP "xyz"
     BEGIN
         MENUITEM "Settings", IDM_SETTINGS
-        MENUITEM "Edit layout", IDM_EDIT
-        MENUITEM "Exit", IDM_EXIT
+        MENUITEM "Edit layout (ctrl-F7)", IDM_EDIT
+        MENUITEM "Exit (ctrl-F8)", IDM_EXIT
     END
 END
