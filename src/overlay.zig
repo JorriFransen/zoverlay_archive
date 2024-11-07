@@ -14,11 +14,14 @@ const win = @import("windows/windows.zig");
 const gll = @import("glloader.zig");
 const gl = gll.gl;
 
-pub var edit_mode = false;
 pub const box_color = Color.BLACK.set_alpha(0.8);
+
+pub var edit_mode = false;
+pub var cursor: win.HCURSOR = undefined;
 pub var graph_rect = Rect{ .left = 50, .right = 400, .bottom = 50, .top = 400 };
 
-var last_input: Input_State = .{};
+var move_rect: ?*Rect = null;
+var move_offset: Vector2i = undefined;
 
 var var_watches = [_]irsdk.Watched_Var{
     .{ .name = "Clutch", .type = .Float },
@@ -38,13 +41,23 @@ var throttle_sample_buffer = Input_Sample_Buffer.init();
 
 var hwnd: win.HWND = undefined;
 var window_size: Vector2i = undefined;
+
 var default_cursor: win.HCURSOR = undefined;
 var move_cursor: win.HCURSOR = undefined;
 var resize_cursor: win.HCURSOR = undefined;
-pub var cursor: win.HCURSOR = undefined;
 
 pub const Input_State = struct {
     mouse_pos: Vector2i = .{},
+
+    lbutton_down: bool = true,
+    lbutton_pressed: bool = false,
+    lbutton_released: bool = false,
+
+    /// Should be called after the overlay had a chance to handle presses/releases
+    pub fn reset(this: *Input_State) void {
+        this.lbutton_pressed = false;
+        this.lbutton_released = false;
+    }
 };
 
 pub fn init(hWnd: win.HWND, w_size: Vector2i) void {
@@ -60,33 +73,50 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) void {
     cursor = default_cursor;
 }
 
-pub fn update(dt: f64, input: *const Input_State) void {
+pub fn update(dt: f64, input: *Input_State) void {
     _ = dt;
 
-    last_input = input.*;
-
-    update_intersections(input);
+    const hover_rect = update_intersections(input);
 
     if (!edit_mode) {
         irsdk.update();
         throttle_sample_buffer.put(.{ .value = throttle_percentage.* });
+    } else {
+        if (hover_rect) |hrect| {
+            if (input.lbutton_pressed) {
+                move_rect = hrect;
+                move_offset = input.mouse_pos.sub(hrect.pos_bl());
+            }
+        }
+
+        if (input.lbutton_released) {
+            move_rect = null;
+        }
+
+        if (move_rect) |mrect| {
+            mrect.move_bl(input.mouse_pos.sub(move_offset));
+        }
     }
 }
 
-pub fn update_intersections(input: *const Input_State) void {
-    const old_cursor = cursor;
+pub fn update_intersections(input: *const Input_State) ?*Rect {
+    var result: ?*Rect = null;
 
+    const old_cursor = cursor;
     cursor = default_cursor;
 
     if (edit_mode) {
         if (graph_rect.intersects_point(input.mouse_pos)) {
             cursor = move_cursor;
+            result = &graph_rect;
         }
     }
 
     if (cursor != old_cursor) {
         _ = win.PostMessageW(hwnd, win.WM_SETCURSOR, 0, 0);
     }
+
+    return result;
 }
 
 pub fn toggle_edit_mode() void {

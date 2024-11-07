@@ -262,6 +262,8 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
         overlay.update(dt, &input_state);
 
+        input_state.reset();
+
         const is_connected = overlay.irsdk.has_connection();
         if (is_connected != was_connected) {
             update_tray_icon(is_connected);
@@ -408,7 +410,14 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
         },
 
         win.WM_LBUTTONDOWN => {
-            dlog("Mouse down...", .{});
+            input_state.lbutton_down = true;
+            input_state.lbutton_pressed = true;
+            return 0;
+        },
+
+        win.WM_LBUTTONUP => {
+            input_state.lbutton_pressed = false;
+            input_state.lbutton_released = true;
             return 0;
         },
 
