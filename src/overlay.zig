@@ -18,6 +18,8 @@ pub var edit_mode = false;
 pub const box_color = Color.BLACK.set_alpha(0.8);
 pub var graph_rect = Rect{ .left = 50, .right = 400, .bottom = 50, .top = 400 };
 
+var last_input: Input_State = .{};
+
 var var_watches = [_]irsdk.Watched_Var{
     .{ .name = "Clutch", .type = .Float },
     .{ .name = "Brake", .type = .Float },
@@ -34,38 +36,67 @@ const Input_Sample_Buffer = Sample_Buffer(f32, SAMPLE_COUNT);
 var graph_points: [SAMPLE_COUNT]Vector2i = undefined;
 var throttle_sample_buffer = Input_Sample_Buffer.init();
 
-var elapsed_time: f64 = 0;
+var hwnd: win.HWND = undefined;
+var window_size: Vector2i = undefined;
+var default_cursor: win.HCURSOR = undefined;
+var move_cursor: win.HCURSOR = undefined;
+var resize_cursor: win.HCURSOR = undefined;
+pub var cursor: win.HCURSOR = undefined;
 
 pub const Input_State = struct {
     mouse_pos: Vector2i = .{},
 };
 
-pub fn init() void {
+pub fn init(hWnd: win.HWND, w_size: Vector2i) void {
+    hwnd = hWnd;
+    window_size = w_size;
+
     irsdk.init(&var_watches[0..]);
+
+    default_cursor = @ptrCast(win.LoadImageW(null, win.IDC_ARROW, win.IMAGE_CURSOR, 0, 0, win.LR_DEFAULTSIZE | win.LR_SHARED));
+    move_cursor = @ptrCast(win.LoadImageW(null, win.IDC_SIZEALL, win.IMAGE_CURSOR, 0, 0, win.LR_DEFAULTSIZE | win.LR_SHARED));
+    resize_cursor = @ptrCast(win.LoadImageW(null, win.IDC_SIZEWE, win.IMAGE_CURSOR, 0, 0, win.LR_DEFAULTSIZE | win.LR_SHARED));
+
+    cursor = default_cursor;
 }
 
 pub fn update(dt: f64, input: *const Input_State) void {
-    elapsed_time += dt;
-    irsdk.update();
+    _ = dt;
 
-    throttle_sample_buffer.put(.{ .value = throttle_percentage.* });
+    last_input = input.*;
 
-    if (edit_mode) {
-        if (graph_rect.intersects_point(input.mouse_pos)) {
-            dlog("Mouse over rect!", .{});
-        }
+    update_intersections(input);
+
+    if (!edit_mode) {
+        irsdk.update();
+        throttle_sample_buffer.put(.{ .value = throttle_percentage.* });
     }
 }
 
-pub fn toggle_edit_mode(hwnd: win.HWND) void {
+pub fn update_intersections(input: *const Input_State) void {
+    const old_cursor = cursor;
+
+    cursor = default_cursor;
+
+    if (edit_mode) {
+        if (graph_rect.intersects_point(input.mouse_pos)) {
+            cursor = move_cursor;
+        }
+    }
+
+    if (cursor != old_cursor) {
+        _ = win.PostMessageW(hwnd, win.WM_SETCURSOR, 0, 0);
+    }
+}
+
+pub fn toggle_edit_mode() void {
     edit_mode = !edit_mode;
 
-    var ex_style: win.WINDOW_EX_STYLE = @bitCast(win.GetWindowLongW(hwnd, win.GWL_EXSTYLE));
+    var ex_style: win.WINDOW_EX_STYLE = @bitCast(@as(i32, @intCast(win.GetWindowLongPtrW(hwnd, win.GWL_EXSTYLE))));
 
     if (edit_mode) {
         ex_style.TRANSPARENT = 0;
         _ = win.ShowWindow(hwnd, .{ .SHOWNORMAL = 1 });
-        _ = win.SetForegroundWindow(hwnd);
         _ = win.SetLayeredWindowAttributes(hwnd, 0x00000000, 0, win.LWA_COLORKEY);
     } else {
         ex_style.TRANSPARENT = 1;
@@ -77,10 +108,10 @@ pub fn toggle_edit_mode(hwnd: win.HWND) void {
         _ = win.DwmExtendFrameIntoClientArea(hwnd, &margins);
     }
 
-    _ = win.SetWindowLongW(hwnd, win.GWL_EXSTYLE, @bitCast(ex_style));
+    _ = win.SetWindowLongPtrW(hwnd, win.GWL_EXSTYLE, @intCast(@as(i32, @bitCast(ex_style))));
 }
 
-pub fn draw(window_size: Vector2i) void {
+pub fn draw() void {
     // if (!irsdk.has_connection()) return;
 
     const wwidth = @as(gl.GLfloat, @floatFromInt(window_size.x));

@@ -81,7 +81,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         .hInstance = instance,
         .hbrBackground = @ptrFromInt(0),
         .lpszClassName = W("IRZOVWC"),
-        .hCursor = win.LoadCursorW(null, win.IDC_ARROW),
+        .hCursor = @ptrCast(win.LoadImageW(null, win.IDC_ARROW, win.IMAGE_CURSOR, 0, 0, win.LR_DEFAULTSIZE | win.LR_SHARED)),
         .hIcon = null,
     };
 
@@ -114,14 +114,14 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         try win.report_error();
     }
 
-    if (win.LoadImageW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON), win.IMAGE_ICON, 0, 0, win.LR_DEFAULTSIZE)) |ihandle| {
+    if (win.LoadImageW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON), win.IMAGE_ICON, 0, 0, win.LR_DEFAULTSIZE | win.LR_SHARED)) |ihandle| {
         icon = @ptrCast(ihandle);
     } else {
         std.log.err("Failed to load icon", .{});
         return error.Win32_Error;
     }
 
-    if (win.LoadImageW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON_MONO), win.IMAGE_ICON, 0, 0, win.LR_DEFAULTSIZE)) |ihandle| {
+    if (win.LoadImageW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON_MONO), win.IMAGE_ICON, 0, 0, win.LR_DEFAULTSIZE | win.LR_SHARED)) |ihandle| {
         icon_mono = @ptrCast(ihandle);
     } else {
         std.log.err("Failed to load icon", .{});
@@ -223,7 +223,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     hotkey_res = win.RegisterHotKey(window_handle, WM_HOTKEY_QUIT, win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F8);
     assert(hotkey_res != 0);
 
-    overlay.init();
+    overlay.init(window_handle, .{ .x = screen_width - 1, .y = screen_height });
 
     var msg: win.MSG = undefined;
     var was_connected = false;
@@ -275,7 +275,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         }
 
         renderer.start(window_handle);
-        overlay.draw(.{ .x = window_width, .y = window_height });
+        overlay.draw();
         renderer.end(window_handle);
     }
 
@@ -344,7 +344,7 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
         win.WM_HOTKEY => {
             switch (wParam) {
                 WM_HOTKEY_TOGGLE_EDIT => {
-                    overlay.toggle_edit_mode(hwnd);
+                    overlay.toggle_edit_mode();
                 },
 
                 WM_HOTKEY_QUIT => {
@@ -382,7 +382,7 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
                     },
 
                     win.IDM_EDIT => {
-                        overlay.toggle_edit_mode(hwnd);
+                        overlay.toggle_edit_mode();
                     },
 
                     win.IDM_SETTINGS => {
@@ -402,20 +402,9 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
             return 0;
         },
 
-        win.WM_DWMCOMPOSITIONCHANGED, win.WM_DWMNCRENDERINGCHANGED, win.WM_DWMCOLORIZATIONCOLORCHANGED => {
-            dlog("DWM event", .{});
-            return 0;
-        },
-
-        win.WM_KEYDOWN => {
-            if (wParam == win.VK_SPACE) {
-                dlog("Space down...", .{});
-            }
-
-            if (wParam == win.VK_ESCAPE and overlay.edit_mode) {
-                overlay.toggle_edit_mode(hwnd);
-            }
-            return 0;
+        win.WM_SETCURSOR => {
+            _ = win.SetCursor(overlay.cursor);
+            return win.TRUE;
         },
 
         win.WM_LBUTTONDOWN => {
