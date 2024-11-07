@@ -42,6 +42,8 @@ var nid = win.NOTIFYICONDATAW{
 
 var gl_context: ?win.HGLRC = null;
 
+var input_state = overlay.Input_State{};
+
 pub export fn wWinMain(instance: win.HINSTANCE, prev_instance: ?win.HINSTANCE, cmd_line: win.PWSTR, cmd_show: win.INT) callconv(.C) win.INT {
     _ = prev_instance;
     _ = cmd_line;
@@ -238,13 +240,20 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
             }
         }
 
+        if (overlay.edit_mode) {
+            // WM_MOUSEMOVE is masked by alpha, so without this the mouse position will be stuck at the last pixel with a non zero alpha value.
+            var mpos: win.POINT = undefined;
+            _ = win.GetCursorPos(&mpos);
+            input_state.mouse_pos = .{ .x = mpos.x, .y = window_height - mpos.y };
+        }
+
         var current_time: i64 = undefined;
         qpc_res = win.QueryPerformanceCounter(&current_time);
         assert(qpc_res != 0);
         const dt = (@as(f64, @floatFromInt(current_time - last_update_time)) / qpf) / 1000;
         last_update_time = current_time;
 
-        overlay.update(dt);
+        overlay.update(dt, &input_state);
 
         const is_connected = overlay.irsdk.has_connection();
         if (is_connected != was_connected) {
@@ -337,10 +346,7 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
                     _ = win.SetActiveWindow(hwnd);
                 },
 
-                else => {
-                    // const x = win.GET_X_LPARAM(wParam);
-                    // if (event != win.WM_MOUSEMOVE) dlog("Tray event: {}, x: {}", .{ event, x });
-                },
+                else => {},
             }
             return 0;
         },
@@ -396,7 +402,7 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
         },
 
         win.WM_MOUSEMOVE => {
-            // dlog("Mouse move lParam: {}, wParam: {}", .{ lParam, wParam });
+            input_state.mouse_pos = .{ .x = win.GET_X_LPARAM(lParam), .y = window_height - win.GET_Y_LPARAM(lParam) };
             return 0;
         },
 

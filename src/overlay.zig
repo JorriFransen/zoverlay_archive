@@ -1,4 +1,5 @@
 const std = @import("std");
+const dlog = std.log.debug;
 const zeroinit = std.mem.zeroes;
 
 pub const irsdk = @import("irsdk.zig");
@@ -35,15 +36,25 @@ var throttle_sample_buffer = Input_Sample_Buffer.init();
 
 var elapsed_time: f64 = 0;
 
+pub const Input_State = struct {
+    mouse_pos: Vector2i = .{},
+};
+
 pub fn init() void {
     irsdk.init(&var_watches[0..]);
 }
 
-pub fn update(dt: f64) void {
+pub fn update(dt: f64, input: *const Input_State) void {
     elapsed_time += dt;
     irsdk.update();
 
     throttle_sample_buffer.put(.{ .value = throttle_percentage.* });
+
+    if (edit_mode) {
+        if (graph_rect.intersects_point(input.mouse_pos)) {
+            dlog("Mouse over rect!", .{});
+        }
+    }
 }
 
 pub fn toggle_edit_mode(hwnd: win.HWND) void {

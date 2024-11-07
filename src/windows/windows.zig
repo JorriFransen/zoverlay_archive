@@ -33,6 +33,7 @@ pub const LONG_PTR = i64;
 pub const COLORREF = DWORD;
 pub const BYTE = u8;
 pub const LONG = c_long;
+pub const ULONG = c_ulong;
 
 pub const LANGID = u16;
 
@@ -297,6 +298,7 @@ pub extern "user32" fn ScreenToClient(hWnd: HWND, lpPoint: LPPOINT) callconv(.C)
 pub extern "user32" fn GetCursorPos(lpPoint: LPPOINT) callconv(.C) BOOL;
 pub extern "user32" fn MessageBoxW(hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
 pub extern "user32" fn ShellMessageBoxW(hAppInst: ?HINSTANCE, hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
+pub extern "user32" fn GetMouseMovePointsEx(cbSize: UINT, lppt: *MOUSEMOVEPOINT, lpptBuf: [*c]MOUSEMOVEPOINT, nBufPoints: c_int, resolution: DWORD) callconv(.C) c_int;
 // pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
 // pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
 // pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;
@@ -352,6 +354,13 @@ pub inline fn MAKELANGID(p: c_ushort, s: c_ushort) LANGID {
 pub inline fn MAKEINTRESOURCEW(id: u16) ResourceNamePtrW {
     return @ptrFromInt(@as(usize, id));
 }
+
+pub const MOUSEMOVEPOINT = extern struct {
+    x: c_int,
+    y: c_int,
+    time: DWORD,
+    dwExtraInfo: *ULONG,
+};
 
 pub const RECT = extern struct {
     left: LONG,

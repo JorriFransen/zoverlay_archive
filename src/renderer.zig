@@ -5,7 +5,7 @@ const gl = gll.gl;
 
 const m = @import("math.zig");
 pub const Vector2i = m.Vector2(gl.GLint);
-pub const Rect = m.Rect(i32);
+pub const Rect = m.Rect(gl.GLint);
 
 var dc: win.HDC = undefined;
 
