@@ -24,17 +24,27 @@ pub fn Rect(comptime T: type) type {
         bottom: T,
 
         pub fn init(left: T, right: T, top: T, bottom: T) @This() {
+            assert(right > left);
+            assert(top > bottom);
             return @This(){ .left = left, .right = right, .top = top, .bottom = bottom };
         }
 
+        pub inline fn width(this: *const @This()) T {
+            assert(this.right > this.left);
+            return this.right - this.left;
+        }
+
+        pub inline fn height(this: *const @This()) T {
+            assert(this.top > this.bottom);
+            return this.top - this.bottom;
+        }
+
         pub fn moved_bl_to(this: *const @This(), new_bl: Vector2(T)) @This() {
-            const width = this.right - this.left;
-            const height = this.top - this.bottom;
             return .{
                 .left = new_bl.x,
                 .bottom = new_bl.y,
-                .right = new_bl.x + width,
-                .top = new_bl.y + height,
+                .right = new_bl.x + this.width(),
+                .top = new_bl.y + this.height(),
             };
         }
 

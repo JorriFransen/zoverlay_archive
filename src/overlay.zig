@@ -19,10 +19,12 @@ pub var edit_mode = false;
 pub var current_cursor: win.HCURSOR = undefined;
 
 const box_color = Color.BLACK.set_alpha(0.8);
-const edit_border_width = 2;
+const edit_border_width = 4;
 
-var move_rect: ?*Rect = null;
+var edit_type = Edit_Type.None;
+var active_widget: ?*Widget = null;
 var move_offset: Vector2i = undefined;
+var resize_side: Intersect_Result.Type = .Invalid;
 
 var var_watches = [_]irsdk.Watched_Var{
     .{ .name = "Clutch", .type = .Float },
@@ -63,14 +65,31 @@ pub const Input_State = struct {
     }
 };
 
+const Edit_Type = enum {
+    None,
+    Move,
+    Resize,
+};
+
 const Widget = struct {
     const Update_FN = *const fn (widget: *const Widget, dt: f64, input: *const Input_State) void;
     const Draw_FN = *const fn (widget: *const Widget) void;
 
     rect: Rect,
 
-    update: Update_FN,
-    draw: Draw_FN,
+    update_fn: Update_FN,
+    draw_fn: Draw_FN,
+
+    fn update(widget: *const Widget, dt: f64, input: *const Input_State) void {
+        widget.update_fn(widget, dt, input);
+    }
+    fn draw(widget: *const Widget) void {
+        widget.draw_fn(widget);
+    }
+
+    fn min_size(_: *const Widget) Vector2i {
+        return .{ .x = 50, .y = 50 };
+    }
 
     fn border_rect(this: *const Widget) Rect {
         const r = this.rect;
@@ -87,13 +106,13 @@ const Widget = struct {
 var widgets = [_]Widget{
     .{
         .rect = .{ .left = 50, .bottom = 50, .right = 400, .top = 400 },
-        .update = update_graph,
-        .draw = draw_graph,
+        .update_fn = update_graph,
+        .draw_fn = draw_graph,
     },
     .{
         .rect = .{ .left = 510, .bottom = 510, .right = 800, .top = 800 },
-        .update = update_graph,
-        .draw = draw_graph,
+        .update_fn = update_graph,
+        .draw_fn = draw_graph,
     },
 };
 
@@ -121,72 +140,102 @@ inline fn load_cursor(cursor: win.ResourceNamePtrW) win.HCURSOR {
 }
 
 pub fn update(dt: f64, input: *const Input_State) void {
-    _ = dt;
+    const mp = input.mouse_pos;
 
     if (!edit_mode) {
         irsdk.update();
+
+        for (widgets) |widget| widget.update(dt, input);
     } else {
-        if (move_rect) |mrect| {
-            if (input.lbutton_released) {
-                move_rect = null;
-            }
+        var widget: *Widget = undefined;
+        if (active_widget) |w| widget = w;
 
-            const mp = input.mouse_pos;
+        switch (edit_type) {
+            .Move => {
+                const mrect = &widget.rect;
 
-            var moved_rect = mrect.moved_bl_to(mp.sub(move_offset));
+                var moved_rect = mrect.moved_bl_to(mp.sub(move_offset));
 
-            // Clamp client rect to window rect
-            if (moved_rect.left < window_rect.left) {
-                const d = window_rect.left - moved_rect.left;
-                moved_rect = moved_rect.move(.{ .x = d });
-                move_offset.x -= d;
-            }
-            if (moved_rect.right > window_rect.right) {
-                const d = window_rect.right - moved_rect.right;
-                moved_rect = moved_rect.move(.{ .x = d });
-                move_offset.x -= d;
-            }
-            if (moved_rect.bottom < window_rect.bottom) {
-                const d = window_rect.bottom - moved_rect.bottom;
-                moved_rect = moved_rect.move(.{ .y = d });
-                move_offset.y -= d;
-            }
-            if (moved_rect.top > window_rect.top) {
-                const d = window_rect.top - moved_rect.top;
-                moved_rect = moved_rect.move(.{ .y = d });
-                move_offset.y -= d;
-            }
-            mrect.* = moved_rect;
-        } else {
-            const old_cursor = current_cursor;
-            current_cursor = default_cursor;
+                // Clamp client rect to window rect
+                if (moved_rect.left < window_rect.left) {
+                    const d = window_rect.left - moved_rect.left;
+                    moved_rect = moved_rect.move(.{ .x = d });
+                    move_offset.x -= d;
+                }
+                if (moved_rect.right > window_rect.right) {
+                    const d = window_rect.right - moved_rect.right;
+                    moved_rect = moved_rect.move(.{ .x = d });
+                    move_offset.x -= d;
+                }
+                if (moved_rect.bottom < window_rect.bottom) {
+                    const d = window_rect.bottom - moved_rect.bottom;
+                    moved_rect = moved_rect.move(.{ .y = d });
+                    move_offset.y -= d;
+                }
+                if (moved_rect.top > window_rect.top) {
+                    const d = window_rect.top - moved_rect.top;
+                    moved_rect = moved_rect.move(.{ .y = d });
+                    move_offset.y -= d;
+                }
+                mrect.* = moved_rect;
+            },
 
-            if (update_intersections(input)) |is| {
-                if (input.lbutton_pressed) {
+            .Resize => {
+                const rrect = &widget.rect;
+                var sized_rect = rrect.*;
+
+                const min_size = widget.min_size();
+
+                switch (resize_side) {
+                    .Border_Left => sized_rect.left = @min(mp.x, sized_rect.right - min_size.x),
+                    .Border_Right => sized_rect.right = @max(mp.x, sized_rect.left + min_size.x),
+                    .Border_Bottom => sized_rect.bottom = @min(mp.y, sized_rect.top - min_size.y),
+                    .Border_Top => sized_rect.top = @max(mp.y, sized_rect.bottom + min_size.y),
+                    else => {},
+                }
+
+                rrect.* = sized_rect;
+            },
+
+            .None => {
+                const old_cursor = current_cursor;
+                current_cursor = default_cursor;
+
+                if (update_intersections(input)) |is| {
+                    if (input.lbutton_pressed) {
+                        active_widget = is.widget;
+
+                        switch (is.type) {
+                            .Client => {
+                                move_offset = input.mouse_pos.sub(is.widget.rect.pos_bl());
+                                edit_type = .Move;
+                            },
+
+                            .Border_Left, .Border_Right, .Border_Bottom, .Border_Top => {
+                                resize_side = is.type;
+                                edit_type = .Resize;
+                            },
+                            else => @panic("update_intersections() returned invalid type"),
+                        }
+                    }
                     switch (is.type) {
-                        .Client => {
-                            move_rect = &is.widget.rect;
-                            move_offset = input.mouse_pos.sub(is.widget.rect.pos_bl());
-                        },
-
-                        .Border_Left => {},
-                        .Border_Right => {},
-                        .Border_Bottom => {},
-                        .Border_Top => {},
+                        .Client => current_cursor = move_cursor,
+                        .Border_Left => current_cursor = resize_cursor_we,
+                        .Border_Right => current_cursor = resize_cursor_we,
+                        .Border_Bottom => current_cursor = resize_cursor_ns,
+                        .Border_Top => current_cursor = resize_cursor_ns,
+                        .Invalid => {},
                     }
                 }
-                switch (is.type) {
-                    .Client => current_cursor = move_cursor,
-                    .Border_Left => current_cursor = resize_cursor_we,
-                    .Border_Right => current_cursor = resize_cursor_we,
-                    .Border_Bottom => current_cursor = resize_cursor_ns,
-                    .Border_Top => current_cursor = resize_cursor_ns,
-                }
-            }
 
-            if (current_cursor != old_cursor) {
-                _ = win.PostMessageW(hwnd, win.WM_SETCURSOR, 0, 0);
-            }
+                if (current_cursor != old_cursor) {
+                    _ = win.PostMessageW(hwnd, win.WM_SETCURSOR, 0, 0);
+                }
+            },
+        }
+
+        if (input.lbutton_released) {
+            edit_type = .None;
         }
     }
 }
@@ -197,6 +246,7 @@ fn update_graph(_: *const Widget, _: f64, _: *const Input_State) void {
 
 const Intersect_Result = struct {
     const Type = enum {
+        Invalid,
         Client,
         Border_Left,
         Border_Right,
@@ -273,7 +323,7 @@ pub fn draw() void {
         }
     } else {
         for (&widgets) |*widget| {
-            widget.draw(widget);
+            widget.draw();
         }
     }
 }
