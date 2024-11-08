@@ -27,14 +27,23 @@ pub fn Rect(comptime T: type) type {
             return @This(){ .left = left, .right = right, .top = top, .bottom = bottom };
         }
 
-        pub fn move_bl(this: *@This(), new_bl: Vector2(T)) void {
+        pub fn moved_bl_to(this: *const @This(), new_bl: Vector2(T)) @This() {
             const width = this.right - this.left;
             const height = this.top - this.bottom;
-            this.* = .{
+            return .{
                 .left = new_bl.x,
                 .bottom = new_bl.y,
                 .right = new_bl.x + width,
                 .top = new_bl.y + height,
+            };
+        }
+
+        pub fn move(this: *const @This(), d: Vector2(T)) @This() {
+            return .{
+                .left = this.left + d.x,
+                .right = this.right + d.x,
+                .bottom = this.bottom + d.y,
+                .top = this.top + d.y,
             };
         }
 

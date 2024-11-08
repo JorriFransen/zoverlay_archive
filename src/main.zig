@@ -247,13 +247,6 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
             }
         }
 
-        if (overlay.edit_mode) {
-            // WM_MOUSEMOVE is masked by alpha, so without this the mouse position will be stuck at the last pixel with a non zero alpha value.
-            var mpos: win.POINT = undefined;
-            _ = win.GetCursorPos(&mpos);
-            input_state.mouse_pos = .{ .x = mpos.x, .y = window_height - mpos.y };
-        }
-
         var current_time: i64 = undefined;
         qpc_res = win.QueryPerformanceCounter(&current_time);
         assert(qpc_res != 0);
@@ -270,15 +263,15 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         }
         was_connected = is_connected;
 
-        const expected_dt = 1.0 / 60.0;
-        if (dt < expected_dt) {
-            const milis: i32 = @intFromFloat((expected_dt - dt) * 1000.0);
-            win.Sleep(milis);
-        }
-
         renderer.start(window_handle);
         overlay.draw();
         renderer.end(window_handle);
+
+        const target_dt = 1.0 / 30.0;
+        if (dt < target_dt) {
+            const milis: i32 = @intFromFloat((target_dt - dt) * 1000.0);
+            win.Sleep(milis);
+        }
     }
 
     if (builtin.mode == .Debug) {
@@ -405,7 +398,7 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
         },
 
         win.WM_SETCURSOR => {
-            _ = win.SetCursor(overlay.cursor);
+            _ = win.SetCursor(overlay.current_cursor);
             return win.TRUE;
         },
 

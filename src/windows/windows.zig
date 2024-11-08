@@ -111,7 +111,7 @@ pub const IDC_UPARROW = ccast(LPCWSTR, 32516);
 pub const IDC_SIZEWSE = ccast(LPCWSTR, 32642);
 pub const IDC_SIZEESW = ccast(LPCWSTR, 32643);
 pub const IDC_SIZEWE = ccast(LPCWSTR, 32644);
-pub const IDC_SIZES = ccast(LPCWSTR, 32645);
+pub const IDC_SIZENS = ccast(ResourceNamePtrW, 32645);
 pub const IDC_SIZEALL = ccast(LPCWSTR, 32646);
 pub const IDC_NO = ccast(LPCWSTR, 32648);
 pub const IDC_HAND = ccast(LPCWSTR, 32649);
@@ -307,6 +307,7 @@ pub extern "user32" fn RegisterHotKey(hWnd: ?HWND, id: c_int, fsModifiers: UINT,
 pub extern "user32" fn SetCursor(hCursor: ?HCURSOR) callconv(.C) HCURSOR;
 pub extern "user32" fn GetCursor() callconv(.C) HCURSOR;
 pub extern "user32" fn PostMessageW(hWnd: ?HWND, Msg: UINT, wParam: WPARAM, lParam: LPARAM) callconv(.C) BOOL;
+pub extern "user32" fn SetCapture(hWnd: HWND) callconv(.C) ?HWND;
 // pub extern "dwmapi" fn DwmIsCompositionEnabled(pfEnabled: ?*BOOL) callconv(.C) HRESULT;
 // pub extern "dwmapi" fn DwmGetColorizationColor(pcrColorization: *DWORD, pfOpaqueBlend: *BOOL) callconv(.C) HRESULT;
 // pub extern "dwmapi" fn DwmEnableBlurBehindWindow(hWnd: HWND, pBlurBehind: *const DWM_BLURBEHIND) callconv(.C) HRESULT;
