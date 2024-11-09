@@ -39,7 +39,7 @@ pub fn build(b: *std.Build) void {
         .win32_manifest = b.path("src/windows/zoverlay.manifest"),
     });
 
-    // exe.subsystem = .Windows;
+    exe.subsystem = .Windows;
 
     exe.mingw_unicode_entry_point = true;
 

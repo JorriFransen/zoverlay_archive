@@ -21,8 +21,8 @@ pub const ZOverlay_Error = error{
     GL_Error,
 };
 
-pub const WORD = i16;
-pub const DWORD = i32;
+pub const WORD = u16;
+pub const DWORD = u32;
 pub const CHAR = u8;
 pub const WCHAR = u16;
 pub const INT = c_int;
@@ -43,9 +43,8 @@ pub const PCWSTR = [*:0]const WCHAR;
 pub const LPWSTR = [*:0]WCHAR;
 pub const LPCWSTR = [*:0]const WCHAR;
 pub const LPCVOID = *const anyopaque;
+pub const LPVOID = *anyopaque;
 pub const ResourceNamePtrW = [*:0]align(1) const WCHAR;
-pub const LPTPMPARAMS = *TPMPARAMS;
-pub const LPPOINT = *POINT;
 
 pub const HMODULE = *opaque {};
 pub const HANDLE = *opaque {};
@@ -250,6 +249,32 @@ pub const MOD_NOREPEAT = 0x4000; // Changes the hotkey behavior so that the keyb
 pub const MOD_SHIFT = 0x0004; // Either SHIFT key must be held down.
 pub const MOD_WIN = 0x0008; // Either WINDOWS key must be held down. These keys are labeled with the Windows logo. Keyboard shortcuts that involve the WINDOWS key are reserved for use by the operating system.
 
+pub const ATTACH_PARENT_PROCESS: DWORD = @bitCast(@as(i32, -1));
+
+pub const GENERIC_ALL = 0x10000000; // All possible access rights
+pub const GENERIC_EXECUTE = 0x20000000; // Execute access
+pub const GENERIC_WRITE = 0x40000000; // Write access
+pub const GENERIC_READ = 0x80000000; // Read access
+
+pub const CREATE_ALWAYS = 2; // Creates a new file, always. If the specified file exists and is writable, the function truncates the file, the function succeeds, and last-error code is set to ERROR_ALREADY_EXISTS (183). If the specified file does not exist and is a valid path, a new file is created, the function succeeds, and the last-error code is set to zero. For more information, see the Remarks section of this topic.
+pub const CREATE_NEW = 1; // Creates a new file, only if it does not already exist. If the specified file exists, the function fails and the last-error code is set to ERROR_FILE_EXISTS (80). If the specified file does not exist and is a valid path to a writable location, a new file is created.
+pub const OPEN_ALWAYS = 4; // Opens a file, always. If the specified file exists, the function succeeds and the last-error code is set to ERROR_ALREADY_EXISTS (183). If the specified file does not exist and is a valid path to a writable location, the function creates a file and the last-error code is set to zero.
+pub const OPEN_EXISTING = 3; // Opens a file or device, only if it exists. If the specified file or device does not exist, the function fails and the last-error code is set to ERROR_FILE_NOT_FOUND (2). For more information about devices, see the Remarks section.
+pub const TRUNCATE_EXISTING = 5; // Opens a file and truncates it so that its size is zero bytes, only if it exists. If the specified file does not exist, the function fails and the last-error code is set to ERROR_FILE_NOT_FOUND (2). The calling process must open the file with the GENERIC_WRITE bit set as part of the dwDesiredAccess parameter.
+
+pub const FILE_ATTRIBUTE_ARCHIVE = 32; // (0x20) The file should be archived. Applications use this attribute to mark files for backup or removal.
+pub const FILE_ATTRIBUTE_ENCRYPTED = 16384; // (0x4000) The file or directory is encrypted. For a file, this means that all data in the file is encrypted. For a directory, this means that encryption is the default for newly created files and subdirectories. For more information, see File Encryption. This flag has no effect if FILE_ATTRIBUTE_SYSTEM is also specified. This flag is not supported on Home, Home Premium, Starter, or ARM editions of Windows.
+pub const FILE_ATTRIBUTE_HIDDEN = 2; //(0x2) The file is hidden. Do not include it in an ordinary directory listing.
+pub const FILE_ATTRIBUTE_NORMAL = 128; // (0x80) The file does not have other attributes set. This attribute is valid only if used alone.
+pub const FILE_ATTRIBUTE_OFFLINE = 4096; // (0x1000) The data of a file is not immediately available. This attribute indicates that file data is physically moved to offline storage. This attribute is used by Remote Storage, the hierarchical storage management software. Applications should not arbitrarily change this attribute.
+pub const FILE_ATTRIBUTE_READONLY = 1; // (0x1) The file is read only. Applications can read the file, but cannot write to or delete it.
+pub const FILE_ATTRIBUTE_SYSTEM = 4; // (0x4) The file is part of or used exclusively by an operating system.
+pub const FILE_ATTRIBUTE_TEMPORARY = 256; // (0x100) The file is being used for temporary storage. For more information, see the Caching Behavior section of this topic.
+
+pub const STD_INPUT_HANDLE: DWORD = @bitCast(@as(i32, -10)); // The standard input device. Initially, this is the console input buffer, CONIN$.
+pub const STD_OUTPUT_HANDLE: DWORD = @bitCast(@as(i32, -11)); // The standard output device. Initially, this is the active console screen buffer, CONOUT$.
+pub const STD_ERROR_HANDLE: DWORD = @bitCast(@as(i32, -12)); // The standard error device. Initially, this is the active console screen buffer, CONOUT$.
+
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
 pub extern "kernel32" fn FreeLibrary(hLibModule: ?HMODULE) callconv(.C) BOOL;
@@ -262,6 +287,9 @@ pub extern "kernel32" fn FormatMessageW(dwFlags: DWORD, lpSource: ?LPCVOID, dwMe
 pub extern "kernel32" fn QueryPerformanceFrequency(lpFrequency: *i64) callconv(.C) BOOL;
 pub extern "kernel32" fn QueryPerformanceCounter(lpPerformanceCount: *i64) callconv(.C) BOOL;
 pub extern "kernel32" fn Sleep(dwMilliseconds: DWORD) callconv(.C) void;
+pub extern "kernel32" fn AttachConsole(dwProcessId: DWORD) callconv(.C) BOOL;
+pub extern "kernel32" fn CreateFileW(lpFileName: LPCWSTR, dwDesiredAccess: DWORD, dwShareMode: DWORD, lpSecurityAttributes: ?*SECURITY_ATTRIBUTES, dwCreationDisposition: DWORD, dwFlagsAndAttributes: DWORD, hTemplateFile: ?HANDLE) callconv(.C) ?HANDLE;
+pub extern "kernel32" fn SetStdHandle(nStdHandle: DWORD, hHandle: HANDLE) callconv(.C) BOOL;
 pub extern "user32" fn DefWindowProcW(hHwnd: ?HWND, Msg: u32, wParam: WPARAM, lParam: LPARAM) callconv(.C) LRESULT;
 pub extern "user32" fn GetLastError() callconv(.C) DWORD;
 pub extern "user32" fn SetLastError(dwErrCode: DWORD) callconv(.C) void;
@@ -296,10 +324,10 @@ pub extern "user32" fn DestroyMenu(hMenu: HMENU) callconv(.C) BOOL;
 pub extern "user32" fn GetSubMenu(hMenu: HMENU, nPos: c_int) callconv(.C) ?HMENU;
 pub extern "user32" fn ModifyMenuW(hMenu: HMENU, uPosition: UINT, uFlags: UINT, uIDNewItem: *UINT, lpNewItem: ?LPCWSTR) callconv(.C) BOOL;
 pub extern "user32" fn CheckMenuItem(hMenu: HMENU, uIDCheckItem: UINT, uCheck: UINT) callconv(.C) DWORD;
-pub extern "user32" fn TrackPopupMenuEx(hMenu: HMENU, uFlags: UINT, x: c_int, y: c_int, hwnd: HWND, lptpm: ?LPTPMPARAMS) callconv(.C) BOOL;
-pub extern "user32" fn ClientToScreen(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
-pub extern "user32" fn ScreenToClient(hWnd: HWND, lpPoint: LPPOINT) callconv(.C) BOOL;
-pub extern "user32" fn GetCursorPos(lpPoint: LPPOINT) callconv(.C) BOOL;
+pub extern "user32" fn TrackPopupMenuEx(hMenu: HMENU, uFlags: UINT, x: c_int, y: c_int, hwnd: HWND, lptpm: ?*TPMPARAMS) callconv(.C) BOOL;
+pub extern "user32" fn ClientToScreen(hWnd: HWND, lpPoint: *POINT) callconv(.C) BOOL;
+pub extern "user32" fn ScreenToClient(hWnd: HWND, lpPoint: *POINT) callconv(.C) BOOL;
+pub extern "user32" fn GetCursorPos(lpPoint: *POINT) callconv(.C) BOOL;
 pub extern "user32" fn MessageBoxW(hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
 pub extern "user32" fn ShellMessageBoxW(hAppInst: ?HINSTANCE, hWnd: ?HWND, lpText: ?LPCWSTR, lpCaption: ?LPCWSTR, uType: UINT) callconv(.C) c_int;
 pub extern "user32" fn GetMouseMovePointsEx(cbSize: UINT, lppt: *MOUSEMOVEPOINT, lpptBuf: [*c]MOUSEMOVEPOINT, nBufPoints: c_int, resolution: DWORD) callconv(.C) c_int;
@@ -363,6 +391,12 @@ pub inline fn MAKELANGID(p: c_ushort, s: c_ushort) LANGID {
 pub inline fn MAKEINTRESOURCEW(id: u16) ResourceNamePtrW {
     return @ptrFromInt(@as(usize, id));
 }
+
+pub const SECURITY_ATTRIBUTES = extern struct {
+    nLength: DWORD,
+    lpSecurityDescriptor: LPVOID,
+    bInheritHandle: BOOL,
+};
 
 pub const MOUSEMOVEPOINT = extern struct {
     x: c_int,

@@ -52,6 +52,17 @@ pub export fn wWinMain(instance: win.HINSTANCE, prev_instance: ?win.HINSTANCE, c
 
     g_instance = instance;
 
+    if (win.AttachConsole(win.ATTACH_PARENT_PROCESS) == 0) {
+        if (win.CreateFileW(W("nul"), win.GENERIC_READ | win.GENERIC_WRITE, 0, null, win.OPEN_EXISTING, win.FILE_ATTRIBUTE_NORMAL, null)) |nul_handle| {
+            _ = win.SetStdHandle(win.STD_INPUT_HANDLE, nul_handle);
+            _ = win.SetStdHandle(win.STD_OUTPUT_HANDLE, nul_handle);
+            _ = win.SetStdHandle(win.STD_ERROR_HANDLE, nul_handle);
+        } else {
+            _ = win.MessageBoxW(null, W("Failed to attach default streams"), W("Error"), win.MB_ICONERROR);
+            return 1;
+        }
+    }
+
     zmain(instance, cmd_show) catch |err| {
         std.log.err("{s}", .{@errorName(err)});
         if (@errorReturnTrace()) |trace| {
@@ -269,7 +280,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
         const target_dt = 1.0 / 30.0;
         if (dt < target_dt) {
-            const milis: i32 = @intFromFloat((target_dt - dt) * 1000.0);
+            const milis: u32 = @intFromFloat((target_dt - dt) * 1000.0);
             win.Sleep(milis);
         }
     }
