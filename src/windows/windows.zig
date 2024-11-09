@@ -908,37 +908,6 @@ pub const GUID = extern struct {
     Data2: c_ushort,
     Data3: c_ushort,
     Data4: u64,
-
-    pub fn init_err(str: []const u8) !GUID {
-        assert(builtin.target.cpu.arch.endian() == .little);
-        assert(str.len == 36);
-        assert(str[8] == '-');
-        assert(str[13] == '-');
-        assert(str[18] == '-');
-        assert(str[23] == '-');
-
-        const s1 = str[0..8];
-        const s2 = str[9..13];
-        const s3 = str[14..18];
-        const s4 = str[19..23];
-        const s5 = str[24..];
-
-        const d4_1 = try std.fmt.parseInt(u64, s4, 16);
-        const d4_2 = try std.fmt.parseInt(u64, s5, 16);
-
-        const d4 = (d4_1 << 48) | d4_2;
-
-        return .{
-            .Data1 = try std.fmt.parseInt(c_ulong, s1, 16),
-            .Data2 = try std.fmt.parseInt(c_ushort, s2, 16),
-            .Data3 = try std.fmt.parseInt(c_ushort, s3, 16),
-            .Data4 = std.mem.readInt(u64, @ptrCast(&d4), .big),
-        };
-    }
-
-    pub fn init(str: []const u8) GUID {
-        return init_err(str) catch @panic("Invalid GUID string");
-    }
 };
 
 pub const SYS_COLOR_INDEX = enum(u32) {

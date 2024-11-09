@@ -38,7 +38,7 @@ var icon_mono: win.HICON = undefined;
 var nid = win.NOTIFYICONDATAW{
     .uFlags = win.NIF_ICON | win.NIF_MESSAGE | win.NIF_TIP | win.NIF_SHOWTIP | win.NIF_GUID,
     .uCallbackMessage = WM_APP_NOTIFYCALLBACK,
-    .guidItem = win.GUID.init("3aa4079d-a9fe-4ebe-bede-686ea4077cdf"),
+    .uID = 0,
     .DUMMYUNIONNAME = .{ .uVersion = win.NOTIFYICON_VERSION_4 },
 };
 
