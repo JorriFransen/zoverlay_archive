@@ -290,6 +290,8 @@ pub extern "kernel32" fn Sleep(dwMilliseconds: DWORD) callconv(.C) void;
 pub extern "kernel32" fn AttachConsole(dwProcessId: DWORD) callconv(.C) BOOL;
 pub extern "kernel32" fn CreateFileW(lpFileName: LPCWSTR, dwDesiredAccess: DWORD, dwShareMode: DWORD, lpSecurityAttributes: ?*SECURITY_ATTRIBUTES, dwCreationDisposition: DWORD, dwFlagsAndAttributes: DWORD, hTemplateFile: ?HANDLE) callconv(.C) ?HANDLE;
 pub extern "kernel32" fn SetStdHandle(nStdHandle: DWORD, hHandle: HANDLE) callconv(.C) BOOL;
+pub extern "kernel32" fn GetPrivateProfileIntW(lpAppName: LPCWSTR, lpKeyName: LPCWSTR, nDefault: INT, lpFileName: LPCWSTR) callconv(.C) UINT;
+pub extern "kernel32" fn WritePrivateProfileStringW(lpAppName: LPCWSTR, lpKeyName: LPCWSTR, lpString: LPCWSTR, lpFileName: LPCWSTR) callconv(.C) BOOL;
 pub extern "user32" fn DefWindowProcW(hHwnd: ?HWND, Msg: u32, wParam: WPARAM, lParam: LPARAM) callconv(.C) LRESULT;
 pub extern "user32" fn GetLastError() callconv(.C) DWORD;
 pub extern "user32" fn SetLastError(dwErrCode: DWORD) callconv(.C) void;

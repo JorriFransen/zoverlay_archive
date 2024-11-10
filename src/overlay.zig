@@ -2,6 +2,7 @@ const std = @import("std");
 const assert = std.debug.assert;
 const dlog = std.log.debug;
 const zeroinit = std.mem.zeroes;
+const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
 pub const irsdk = @import("irsdk.zig");
 
@@ -75,6 +76,7 @@ const Widget = struct {
     const Update_FN = *const fn (widget: *const Widget, dt: f64, input: *const Input_State) void;
     const Draw_FN = *const fn (widget: *const Widget) void;
 
+    name: []const u8,
     rect: Rect,
 
     update_fn: Update_FN,
@@ -101,15 +103,71 @@ const Widget = struct {
             .top = r.top + edit_border_width,
         };
     }
+
+    fn load_from_private_profile(this: *Widget) void {
+        const name = stack_W(64, this.name) catch @panic("Buffer to small");
+
+        this.rect.left = get_private_profile_int(name, W("rect_left"), this.rect.left);
+        this.rect.right = get_private_profile_int(name, W("rect_right"), this.rect.right);
+        this.rect.bottom = get_private_profile_int(name, W("rect_bottom"), this.rect.bottom);
+        this.rect.top = get_private_profile_int(name, W("rect_top"), this.rect.top);
+    }
+
+    fn write_to_private_profile(this: *const Widget) void {
+        const name = stack_W(64, this.name) catch @panic("Buffer to small!");
+
+        set_private_profile_int(name, W("rect_left"), this.rect.left);
+        set_private_profile_int(name, W("rect_right"), this.rect.right);
+        set_private_profile_int(name, W("rect_bottom"), this.rect.bottom);
+        set_private_profile_int(name, W("rect_top"), this.rect.top);
+    }
 };
+
+const PRIVATE_PROFILE_FILE_NAME = W(".\\zoverlay.ini");
+
+inline fn stack_W(comptime buf_len: usize, a: []const u8) error{Buffer_To_Small}![*:0]const u16 {
+    assert(a.len < buf_len);
+
+    var buf: [buf_len]u16 = undefined;
+    const a_len = std.unicode.utf8ToUtf16Le(&buf, a) catch return error.Buffer_To_Small;
+    assert(a_len == a.len);
+    buf[a_len] = 0;
+
+    return @ptrCast(&buf);
+}
+
+fn get_private_profile_int(section: [*:0]const u16, key: [*:0]const u16, default: c_int) c_int {
+    return @bitCast(win.GetPrivateProfileIntW(section, key, default, PRIVATE_PROFILE_FILE_NAME));
+}
+
+fn set_private_profile_int(section: [*:0]const u16, key: [*:0]const u16, value: c_int) void {
+    const buf_max = 64;
+    var buf: [buf_max]u8 = undefined;
+    const key_str_ = std.fmt.bufPrintZ(&buf, "{}", .{value}) catch @panic("Buffer to small");
+    const key_str = stack_W(buf_max, key_str_) catch @panic("buffer to small");
+
+    if (win.WritePrivateProfileStringW(section, key, key_str, PRIVATE_PROFILE_FILE_NAME) == win.FALSE) {
+        win.report_error() catch |err| {
+            std.log.err("{s}", .{@errorName(err)});
+
+            if (@errorReturnTrace()) |trace| {
+                std.debug.dumpStackTrace(trace.*);
+            }
+        };
+
+        @panic("Unable to write private profile string");
+    }
+}
 
 var widgets = [_]Widget{
     .{
+        .name = "graph1",
         .rect = .{ .left = 50, .bottom = 50, .right = 400, .top = 400 },
         .update_fn = update_graph,
         .draw_fn = draw_graph,
     },
     .{
+        .name = "graph2",
         .rect = .{ .left = 510, .bottom = 510, .right = 800, .top = 800 },
         .update_fn = update_graph,
         .draw_fn = draw_graph,
@@ -121,6 +179,8 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) void {
     window_size = w_size;
     window_rect = .{ .left = 0, .right = window_size.x, .bottom = 0, .top = window_size.y };
 
+    for (&widgets) |*widget| widget.load_from_private_profile();
+
     irsdk.init(&var_watches[0..]);
 
     default_cursor = load_cursor(win.IDC_ARROW);
@@ -129,6 +189,10 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) void {
     resize_cursor_we = load_cursor(win.IDC_SIZEWE);
 
     current_cursor = default_cursor;
+}
+
+pub fn deinit() void {
+    for (widgets) |widget| widget.write_to_private_profile();
 }
 
 inline fn load_cursor(cursor: win.ResourceNamePtrW) win.HCURSOR {

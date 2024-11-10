@@ -2,6 +2,7 @@ const std = @import("std");
 const assert = std.debug.assert;
 const dlog = std.log.debug;
 const math = std.math;
+const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
 const overlay = @import("overlay.zig");
 const renderer = overlay.renderer;
@@ -17,19 +18,15 @@ const WM_APP_NOTIFYCALLBACK = win.WM_APP + 1;
 const WM_HOTKEY_TOGGLE_EDIT = 1;
 const WM_HOTKEY_QUIT = 2;
 
-const W = std.unicode.utf8ToUtf16LeStringLiteral;
+const allocators = @import("allocators.zig");
+const frame_allocator = allocators.frame_allocator;
+const gpa = allocators.gpa;
 
 var window_width: c_int = undefined;
 var window_height: c_int = undefined;
 
 const bar_width = 50;
 var bar_offset: i32 = 0;
-
-const frame_arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
-const frame_allocator = frame_arena.allocator();
-
-var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-const allocator = gpa.allocator();
 
 var g_instance: win.HINSTANCE = undefined;
 var icon: win.HICON = undefined;
@@ -166,7 +163,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     const dc = win.GetDC(window_handle).?;
 
-    const pixel_format = try wgl.choose_pixel_format(&allocator, dc);
+    const pixel_format = try wgl.choose_pixel_format(&gpa, dc);
     if (pixel_format == 0) {
         return error.GL_Error;
     }
@@ -285,8 +282,10 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         }
     }
 
+    overlay.deinit();
+
     if (builtin.mode == .Debug) {
-        _ = gpa.detectLeaks();
+        _ = allocators.detectLeaks();
     }
 }
 
