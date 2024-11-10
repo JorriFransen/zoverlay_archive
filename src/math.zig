@@ -2,7 +2,7 @@ const std = @import("std");
 const assert = std.debug.assert;
 
 pub fn Vector2(comptime T: type) type {
-    return struct {
+    return extern struct {
         x: T = 0,
         y: T = 0,
 
@@ -17,11 +17,13 @@ pub fn Vector2(comptime T: type) type {
 }
 
 pub fn Rect(comptime T: type) type {
-    return struct {
+    return extern struct {
         left: T,
         right: T,
         top: T,
         bottom: T,
+
+        pub const Type = T;
 
         pub fn init(left: T, right: T, top: T, bottom: T) @This() {
             assert(right > left);
