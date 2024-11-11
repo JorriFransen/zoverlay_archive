@@ -141,6 +141,8 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) void {
     window_size = w_size;
     window_rect = .{ .left = 0, .right = window_size.x, .bottom = 0, .top = window_size.y };
 
+    serializer.init();
+
     for (&widgets) |*widget| widget.deserialize();
 
     irsdk.init(&var_watches[0..]);

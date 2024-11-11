@@ -262,18 +262,36 @@ pub const OPEN_ALWAYS = 4; // Opens a file, always. If the specified file exists
 pub const OPEN_EXISTING = 3; // Opens a file or device, only if it exists. If the specified file or device does not exist, the function fails and the last-error code is set to ERROR_FILE_NOT_FOUND (2). For more information about devices, see the Remarks section.
 pub const TRUNCATE_EXISTING = 5; // Opens a file and truncates it so that its size is zero bytes, only if it exists. If the specified file does not exist, the function fails and the last-error code is set to ERROR_FILE_NOT_FOUND (2). The calling process must open the file with the GENERIC_WRITE bit set as part of the dwDesiredAccess parameter.
 
-pub const FILE_ATTRIBUTE_ARCHIVE = 32; // (0x20) The file should be archived. Applications use this attribute to mark files for backup or removal.
-pub const FILE_ATTRIBUTE_ENCRYPTED = 16384; // (0x4000) The file or directory is encrypted. For a file, this means that all data in the file is encrypted. For a directory, this means that encryption is the default for newly created files and subdirectories. For more information, see File Encryption. This flag has no effect if FILE_ATTRIBUTE_SYSTEM is also specified. This flag is not supported on Home, Home Premium, Starter, or ARM editions of Windows.
-pub const FILE_ATTRIBUTE_HIDDEN = 2; //(0x2) The file is hidden. Do not include it in an ordinary directory listing.
-pub const FILE_ATTRIBUTE_NORMAL = 128; // (0x80) The file does not have other attributes set. This attribute is valid only if used alone.
-pub const FILE_ATTRIBUTE_OFFLINE = 4096; // (0x1000) The data of a file is not immediately available. This attribute indicates that file data is physically moved to offline storage. This attribute is used by Remote Storage, the hierarchical storage management software. Applications should not arbitrarily change this attribute.
-pub const FILE_ATTRIBUTE_READONLY = 1; // (0x1) The file is read only. Applications can read the file, but cannot write to or delete it.
-pub const FILE_ATTRIBUTE_SYSTEM = 4; // (0x4) The file is part of or used exclusively by an operating system.
-pub const FILE_ATTRIBUTE_TEMPORARY = 256; // (0x100) The file is being used for temporary storage. For more information, see the Caching Behavior section of this topic.
-
 pub const STD_INPUT_HANDLE: DWORD = @bitCast(@as(i32, -10)); // The standard input device. Initially, this is the console input buffer, CONIN$.
 pub const STD_OUTPUT_HANDLE: DWORD = @bitCast(@as(i32, -11)); // The standard output device. Initially, this is the active console screen buffer, CONOUT$.
 pub const STD_ERROR_HANDLE: DWORD = @bitCast(@as(i32, -12)); // The standard error device. Initially, this is the active console screen buffer, CONOUT$.
+
+pub const MAX_PATH = 256;
+
+pub const INVALID_FILE_ATTRIBUTES = -1;
+pub const FILE_ATTRIBUTE_READONLY = 1; // (0x00000001) A file that is read-only. Applications can read the file, but cannot write to it or delete it. This attribute is not honored on directories. For more information, see You cannot view or change the Read-only or the System attributes of folders in Windows Server 2003, in Windows XP, in Windows Vista or in Windows 7.
+pub const FILE_ATTRIBUTE_HIDDEN = 2; // (0x00000002) The file or directory is hidden. It is not included in an ordinary directory listing.
+pub const FILE_ATTRIBUTE_SYSTEM = 4; // (0x00000004) A file or directory that the operating system uses a part of, or uses exclusively.
+pub const FILE_ATTRIBUTE_DIRECTORY = 16; // (0x00000010) The handle that identifies a directory.
+pub const FILE_ATTRIBUTE_ARCHIVE = 32; // (0x00000020) A file or directory that is an archive file or directory. Applications typically use this attribute to mark files for backup or removal.
+pub const FILE_ATTRIBUTE_DEVICE = 64; // (0x00000040) This value is reserved for system use.
+pub const FILE_ATTRIBUTE_NORMAL = 128; // (0x00000080) A file that does not have other attributes set. This attribute is valid only when used alone.
+pub const FILE_ATTRIBUTE_TEMPORARY = 256; // (0x00000100) A file that is being used for temporary storage. File systems avoid writing data back to mass storage if sufficient cache memory is available, because typically, an application deletes a temporary file after the handle is closed. In that scenario, the system can entirely avoid writing the data. Otherwise, the data is written after the handle is closed.
+pub const FILE_ATTRIBUTE_SPARSE_FILE = 512; // (0x00000200) A file that is a sparse file.
+pub const FILE_ATTRIBUTE_REPARSE_POINT = 1024; // (0x00000400) A file or directory that has an associated reparse point, or a file that is a symbolic link.
+pub const FILE_ATTRIBUTE_COMPRESSED = 2048; // (0x00000800) A file or directory that is compressed. For a file, all of the data in the file is compressed. For a directory, compression is the default for newly created files and subdirectories.
+pub const FILE_ATTRIBUTE_OFFLINE = 4096; // (0x00001000) The data of a file is not available immediately. This attribute indicates that the file data is physically moved to offline storage. This attribute is used by Remote Storage, which is the hierarchical storage management software. Applications should not arbitrarily change this attribute.
+pub const FILE_ATTRIBUTE_NOT_CONTENT_INDEXED = 8192; // (0x00002000) The file or directory is not to be indexed by the content indexing service.
+pub const FILE_ATTRIBUTE_ENCRYPTED = 16384; // (0x00004000) A file or directory that is encrypted. For a file, all data streams in the file are encrypted. For a directory, encryption is the default for newly created files and subdirectories.
+pub const FILE_ATTRIBUTE_INTEGRITY_STREAM = 32768; // (0x00008000) The directory or user data stream is configured with integrity (only supported on ReFS volumes). It is not included in an ordinary directory listing. The integrity setting persists with the file if it's renamed. If a file is copied the destination file will have integrity set if either the source file or destination directory have integrity set.
+pub const FILE_ATTRIBUTE_VIRTUAL = 65536; // (0x00010000) This value is reserved for system use.
+pub const FILE_ATTRIBUTE_NO_SCRUB_DATA = 131072; // (0x00020000) The user data stream not to be read by the background data integrity scanner (AKA scrubber). When set on a directory it only provides inheritance. This flag is only supported on Storage Spaces and ReFS volumes. It is not included in an ordinary directory listing.
+
+pub const FILE_ATTRIBUTE_EA = 262144; // (0x00040000) A file or directory with extended attributes. IMPORTANT: This constant is for internal use only.
+pub const FILE_ATTRIBUTE_PINNED = 524288; // (0x00080000) This attribute indicates user intent that the file or directory should be kept fully present locally even when not being actively accessed. This attribute is for use with hierarchical storage management software.
+pub const FILE_ATTRIBUTE_UNPINNED = 1048576; // (0x00100000) This attribute indicates that the file or directory should not be kept fully present locally except when being actively accessed. This attribute is for use with hierarchical storage management software.
+pub const FILE_ATTRIBUTE_RECALL_ON_OPEN = 262144; // (0x00040000) This attribute only appears in directory enumeration classes (FILE_DIRECTORY_INFORMATION, FILE_BOTH_DIR_INFORMATION, etc.). When this attribute is set, it means that the file or directory has no physical representation on the local system; the item is virtual. Opening the item will be more expensive than normal, e.g. it will cause at least some of it to be fetched from a remote store.
+pub const FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 4194304; // (0x00400000) When this attribute is set, it means that the file or directory is not fully present locally. For a file that means that not all of its data is on local storage (e.g. it may be sparse with some data still in remote storage). For a directory it means that some of the directory contents are being virtualized from another location. Reading the file / enumerating the directory will be more expensive than normal, e.g. it will cause at least some of the file/directory content to be fetched from a remote store. Only kernel-mode callers can set this bit. File system mini filters below the 180000 – 189999 altitude range (FSFilter HSM Load Order Group) must not issue targeted cached reads or writes to files that have this attribute set. This could lead to cache pollution and potential file corruption. For more information, see Handling placeholders.
 
 pub extern "kernel32" fn CloseHandle(hObject: ?HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn LoadLibraryW(lpLibFileName: ?LPCWSTR) callconv(.C) ?HMODULE;
@@ -292,6 +310,8 @@ pub extern "kernel32" fn CreateFileW(lpFileName: LPCWSTR, dwDesiredAccess: DWORD
 pub extern "kernel32" fn SetStdHandle(nStdHandle: DWORD, hHandle: HANDLE) callconv(.C) BOOL;
 pub extern "kernel32" fn GetPrivateProfileStringW(lpAppName: LPCWSTR, lpKeyName: LPCWSTR, lpDefault: LPCWSTR, lpReturnedString: LPWSTR, nSize: DWORD, lpFileName: LPCWSTR) callconv(.C) DWORD;
 pub extern "kernel32" fn WritePrivateProfileStringW(lpAppName: LPCWSTR, lpKeyName: LPCWSTR, lpString: LPCWSTR, lpFileName: LPCWSTR) callconv(.C) BOOL;
+pub extern "kernel32" fn GetFullPathNameW(lpFileName: LPCWSTR, nBufferLength: DWORD, lpBuffer: LPWSTR, lpFilePart: ?*LPWSTR) callconv(.C) DWORD;
+pub extern "kernel32" fn GetFileAttributesW(lpFileName: LPCWSTR) callconv(.C) DWORD;
 pub extern "user32" fn DefWindowProcW(hHwnd: ?HWND, Msg: u32, wParam: WPARAM, lParam: LPARAM) callconv(.C) LRESULT;
 pub extern "user32" fn GetLastError() callconv(.C) DWORD;
 pub extern "user32" fn SetLastError(dwErrCode: DWORD) callconv(.C) void;
