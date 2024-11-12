@@ -16,7 +16,6 @@ ArchitecturesInstallIn64BitMode=x64compatible
 
 [Files]
 Source: "zig-out/bin/zoverlay.exe"; DestDir: "{app}"
-Source: "res/zoverlay.ini"; DestDir: "{app}"; Permissions: users-modify
 
 [Icons]
 Name: "{autoprograms}\zoverlay"; Filename: "{app}\zoverlay.exe"

@@ -10,25 +10,84 @@ const overlay = @import("overlay.zig");
 const Rect = overlay.Rect;
 
 const util = @import("util.zig");
+const allocators = @import("allocators.zig");
 
-const PRIVATE_PROFILE_FILE_NAME = W(".\\zoverlay.ini");
+const PRIVATE_PROFILE_FILE_NAME = "zoverlay.ini";
 const RECT_MAX_STRING_LENGTH = 256;
 
 var ppfn_buf: [win.MAX_PATH]u16 = undefined;
 var ppfn: [*:0]const u16 = undefined;
+var ppfn_valid = false;
 
 pub fn init() void {
-    const len = win.GetFullPathNameW(PRIVATE_PROFILE_FILE_NAME, win.MAX_PATH, @ptrCast(&ppfn_buf), null);
-    assert(len > 0);
-    assert(len >= PRIVATE_PROFILE_FILE_NAME.len);
-    ppfn = @ptrCast(&ppfn_buf);
+    var buf: [win.MAX_PATH * 2]u8 = undefined;
+    var cwd = std.process.getCwd(&buf) catch unreachable;
+    assert(cwd.len < buf.len);
+    buf[cwd.len] = '\\';
+    cwd = buf[0 .. cwd.len + 1];
+    dlog("cwd: {s}", .{cwd});
 
-    const attribs = win.GetFileAttributesW(@ptrCast(&ppfn_buf));
-    if (attribs == win.INVALID_FILE_ATTRIBUTES and win.GetLastError() == win.ERROR_FILE_NOT_FOUND) {
-        dlog("Creating ini file...", .{});
-        const handle = win.CreateFileW(@ptrCast(&ppfn_buf), win.GENERIC_READ | win.GENERIC_WRITE, win.FILE_SHARE_READ, null, win.CREATE_NEW, win.FILE_ATTRIBUTE_NORMAL, null);
-        win.CloseHandle(handle.?);
+    assert(buf.len - cwd.len >= PRIVATE_PROFILE_FILE_NAME.len);
+    @memcpy(buf[cwd.len .. cwd.len + PRIVATE_PROFILE_FILE_NAME.len], PRIVATE_PROFILE_FILE_NAME);
+    const local_ini_path = buf[0 .. cwd.len + PRIVATE_PROFILE_FILE_NAME.len];
+    dlog("local ini path: {s}", .{local_ini_path});
+
+    if (std.fs.accessAbsolute(local_ini_path, .{})) {
+        _ = std.unicode.utf8ToUtf16Le(&ppfn_buf, local_ini_path) catch unreachable;
+        ppfn = @ptrCast(&ppfn_buf);
+        ppfn_valid = true;
+        return;
+    } else |err| {
+        dlog("Local ini file not found, err: {}", .{err});
     }
+
+    var appdata_dir = std.fs.getAppDataDir(allocators.gpa, "zoverlay") catch |err| switch (err) {
+        error.AppDataDirUnavailable => unreachable,
+        error.OutOfMemory => @panic("String buffer to small"),
+    };
+    const appdata_dir_len = appdata_dir.len;
+    @memcpy(buf[0..appdata_dir_len], appdata_dir);
+    allocators.gpa.free(appdata_dir);
+    appdata_dir = buf[0..appdata_dir_len];
+
+    _ = std.fs.openDirAbsolute(appdata_dir, .{}) catch |err| switch (err) {
+        error.FileNotFound => {
+            dlog("Creating appdata_dir", .{});
+
+            std.fs.makeDirAbsolute(appdata_dir) catch {
+                const fmt = "Failed to create appdata directory: \"{s}\".\nYour preferences will not be saved.\n\nDo you want to continue?";
+                const msg = std.fmt.allocPrint(allocators.gpa, fmt, .{appdata_dir}) catch unreachable;
+                defer allocators.gpa.free(msg);
+
+                const msg_w = util.stack_wide_string(fmt.len + win.MAX_PATH, msg);
+
+                switch (win.MessageBoxW(null, @ptrCast(msg_w.ptr), W("Error"), win.MB_YESNO | win.MB_SETFOREGROUND | win.MB_TOPMOST | win.MB_ICONERROR)) {
+                    win.IDNO => win.PostQuitMessage(0),
+                    else => {},
+                }
+
+                return;
+            };
+        },
+        else => {
+            dlog("err: {}", .{err});
+        },
+    };
+
+    assert(appdata_dir.len < buf.len);
+    buf[appdata_dir.len] = '\\';
+    appdata_dir = buf[0 .. appdata_dir.len + 1];
+    dlog("appdata_dir: {s}", .{appdata_dir});
+
+    assert(buf.len - appdata_dir.len >= PRIVATE_PROFILE_FILE_NAME.len);
+    @memcpy(buf[appdata_dir.len .. appdata_dir.len + PRIVATE_PROFILE_FILE_NAME.len], PRIVATE_PROFILE_FILE_NAME);
+    const appdata_ini_path = buf[0 .. appdata_dir.len + PRIVATE_PROFILE_FILE_NAME.len];
+    dlog("Appdata ini path: {s}", .{appdata_ini_path});
+
+    _ = std.unicode.utf8ToUtf16Le(&ppfn_buf, appdata_ini_path) catch unreachable;
+
+    ppfn = @ptrCast(&ppfn_buf);
+    ppfn_valid = true;
 }
 
 pub fn read_rect(section_name: []const u16, key_name: []const u16, default: *const Rect) Rect {
@@ -43,6 +102,8 @@ pub fn read_rect(section_name: []const u16, key_name: []const u16, default: *con
 }
 
 pub fn write_rect(section_name: []const u16, key_name: []const u16, rect: *const Rect) void {
+    if (!ppfn_valid) return;
+
     const rect_str = rect_to_wide_string(rect);
 
     if (win.WritePrivateProfileStringW(@ptrCast(section_name), @ptrCast(key_name), @ptrCast(rect_str.ptr), ppfn) == win.FALSE) {
