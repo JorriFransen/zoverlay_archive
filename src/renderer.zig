@@ -73,11 +73,24 @@ pub fn im_rect(r: Rect, c: Color) void {
 
 pub const Lines_Params = struct {
     color: Color = Color.WHITE,
-    width: i32 = 1,
+    width: i32 = 2,
 };
 
 pub fn im_lines(points: []Vector2i, params: Lines_Params) void {
     gl.lineWidth(@floatFromInt(params.width));
+
+    // if (params.alias) {
+    //     gl.enable(gl.LINE_SMOOTH);
+    //     gl.enable(gl.BLEND);
+    //     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    //     gl.depthMask(gl.FALSE);
+    //     gl.hint(gl.LINE_SMOOTH_HINT, gl.NICEST);
+    // } else {
+    //     gl.disable(gl.LINE_SMOOTH);
+    //     gl.disable(gl.BLEND);
+    //     gl.depthMask(gl.TRUE);
+    //     gl.hint(gl.LINE_SMOOTH_HINT, gl.DONT_CARE);
+    // }
 
     gl.begin(gl.LINE_STRIP);
     {

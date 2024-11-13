@@ -41,7 +41,7 @@ const clutch_percentage: *f32 = &var_watches[0].value;
 const brake_percentage: *f32 = &var_watches[1].value;
 const throttle_percentage: *f32 = &var_watches[2].value;
 
-const SAMPLE_COUNT = 60 * 4;
+const SAMPLE_COUNT = 64 * 6;
 const Input_Sample_Buffer = Sample_Buffer(f32, SAMPLE_COUNT);
 
 var graph_points: [SAMPLE_COUNT]Vector2i = undefined;
@@ -85,18 +85,16 @@ const Widget = struct {
     name: []const u8,
     rect: Rect,
 
-    visible: bool = true,
+    line_params: renderer.Lines_Params = .{},
 
     update_fn: ?Update_FN,
-    draw_fn: Draw_FN,
+    draw_fn: ?Draw_FN,
 
     fn update(widget: *const Widget, dt: f64, input: *const Input_State) void {
-        if (widget.update_fn) |wupd| {
-            wupd(widget, dt, input);
-        }
+        if (widget.update_fn) |wupd| wupd(widget, dt, input);
     }
     fn draw(widget: *const Widget) void {
-        widget.draw_fn(widget);
+        if (widget.draw_fn) |wdraw| wdraw(widget);
     }
 
     fn min_size(_: *const Widget) Vector2i {
@@ -135,9 +133,8 @@ var widgets = [_]Widget{
     .{
         .name = "graph2",
         .rect = .{ .left = 510, .bottom = 510, .right = 800, .top = 800 },
-        .visible = false,
-        .update_fn = update_graph,
-        .draw_fn = draw_graph,
+        .update_fn = null,
+        .draw_fn = null,
     },
 };
 
@@ -354,7 +351,7 @@ pub fn draw() void {
         }
     } else {
         for (&widgets) |*widget| {
-            if (widget.visible) widget.draw();
+            widget.draw();
         }
     }
 }
@@ -387,7 +384,7 @@ fn draw_graph(widget: *const Widget) void {
     }
 
     renderer.im_rect(widget.rect, box_color);
-    renderer.im_lines(&graph_points, .{ .color = Color.GREEN, .width = 2 });
+    renderer.im_lines(&graph_points, .{ .color = Color.GREEN });
 }
 
 pub fn Sample_Buffer(comptime T: type, comptime cap: usize) type {
