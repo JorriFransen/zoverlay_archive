@@ -10,6 +10,10 @@ pub fn Vector2(comptime T: type) type {
             return @This(){ .x = x, .y = y };
         }
 
+        pub fn add(this: *const @This(), other: @This()) @This() {
+            return .{ .x = this.x + other.x, .y = this.y + other.y };
+        }
+
         pub fn sub(this: *const @This(), other: @This()) @This() {
             return .{ .x = this.x - other.x, .y = this.y - other.y };
         }

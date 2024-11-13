@@ -85,11 +85,15 @@ const Widget = struct {
     name: []const u8,
     rect: Rect,
 
-    update_fn: Update_FN,
+    visible: bool = true,
+
+    update_fn: ?Update_FN,
     draw_fn: Draw_FN,
 
     fn update(widget: *const Widget, dt: f64, input: *const Input_State) void {
-        widget.update_fn(widget, dt, input);
+        if (widget.update_fn) |wupd| {
+            wupd(widget, dt, input);
+        }
     }
     fn draw(widget: *const Widget) void {
         widget.draw_fn(widget);
@@ -131,6 +135,7 @@ var widgets = [_]Widget{
     .{
         .name = "graph2",
         .rect = .{ .left = 510, .bottom = 510, .right = 800, .top = 800 },
+        .visible = false,
         .update_fn = update_graph,
         .draw_fn = draw_graph,
     },
@@ -270,10 +275,6 @@ pub fn update(dt: f64, input: *const Input_State) void {
     }
 }
 
-fn update_graph(_: *const Widget, _: f64, _: *const Input_State) void {
-    if (!edit_mode) throttle_sample_buffer.put(.{ .value = throttle_percentage.* });
-}
-
 const Intersect_Result = struct {
     const Type = enum {
         Invalid,
@@ -353,14 +354,20 @@ pub fn draw() void {
         }
     } else {
         for (&widgets) |*widget| {
-            widget.draw();
+            if (widget.visible) widget.draw();
         }
     }
 }
 
+fn update_graph(_: *const Widget, _: f64, _: *const Input_State) void {
+    if (!edit_mode) throttle_sample_buffer.put(.{ .value = throttle_percentage.* });
+}
+
 fn draw_graph(widget: *const Widget) void {
-    const wwidth = @as(gl.GLfloat, @floatFromInt(window_size.x));
-    const wheight = @as(gl.GLfloat, @floatFromInt(window_size.y));
+    const wwidth: gl.GLfloat = @floatFromInt(widget.rect.width());
+    const wheight: gl.GLfloat = @floatFromInt(widget.rect.height());
+
+    const bl = widget.rect.pos_bl();
 
     var x_cur: f32 = 0;
     const x_step = wwidth / @as(f32, @floatFromInt(Input_Sample_Buffer.capacity - 1));
@@ -370,10 +377,11 @@ fn draw_graph(widget: *const Widget) void {
     for (0..SAMPLE_COUNT) |i| {
         if (sample_idx >= SAMPLE_COUNT) sample_idx = 0;
 
-        graph_points[i] = .{
-            .x = @intFromFloat(x_cur),
-            .y = @intFromFloat(throttle_sample_buffer.samples[sample_idx].value * wheight),
-        };
+        graph_points[i] = Vector2i.init(
+            @intFromFloat(x_cur),
+            @intFromFloat(throttle_sample_buffer.samples[sample_idx].value * wheight),
+        ).add(bl);
+
         x_cur += x_step;
         sample_idx += 1;
     }
