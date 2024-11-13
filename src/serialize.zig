@@ -19,7 +19,12 @@ var ppfn_buf: [win.MAX_PATH]u16 = undefined;
 var ppfn: [*:0]const u16 = undefined;
 var ppfn_valid = false;
 
-pub fn init() void {
+pub const Serializer_Init_Error = error{
+    AppDataDirUnavailable,
+    InvalidUtf8,
+};
+
+pub fn init() Serializer_Init_Error!void {
     var buf: [win.MAX_PATH * 2]u8 = undefined;
     var cwd = std.process.getCwd(&buf) catch unreachable;
     assert(cwd.len < buf.len);
@@ -33,7 +38,7 @@ pub fn init() void {
     dlog("local ini path: {s}", .{local_ini_path});
 
     if (std.fs.accessAbsolute(local_ini_path, .{})) {
-        _ = std.unicode.utf8ToUtf16Le(&ppfn_buf, local_ini_path) catch unreachable;
+        _ = try std.unicode.utf8ToUtf16Le(&ppfn_buf, local_ini_path);
         ppfn = @ptrCast(&ppfn_buf);
         ppfn_valid = true;
         return;
@@ -42,7 +47,7 @@ pub fn init() void {
     }
 
     var appdata_dir = std.fs.getAppDataDir(allocators.gpa, "zoverlay") catch |err| switch (err) {
-        error.AppDataDirUnavailable => unreachable,
+        error.AppDataDirUnavailable => return error.AppDataDirUnavailable,
         error.OutOfMemory => @panic("String buffer to small"),
     };
     const appdata_dir_len = appdata_dir.len;
@@ -56,7 +61,7 @@ pub fn init() void {
 
             std.fs.makeDirAbsolute(appdata_dir) catch {
                 const fmt = "Failed to create appdata directory: \"{s}\".\nYour preferences will not be saved.\n\nDo you want to continue?";
-                const msg = std.fmt.allocPrint(allocators.gpa, fmt, .{appdata_dir}) catch unreachable;
+                const msg = std.fmt.allocPrint(allocators.gpa, fmt, .{appdata_dir}) catch @panic("Out of memory!");
                 defer allocators.gpa.free(msg);
 
                 const msg_w = util.stack_wide_string(fmt.len + win.MAX_PATH, msg);
@@ -84,7 +89,7 @@ pub fn init() void {
     const appdata_ini_path = buf[0 .. appdata_dir.len + PRIVATE_PROFILE_FILE_NAME.len];
     dlog("Appdata ini path: {s}", .{appdata_ini_path});
 
-    _ = std.unicode.utf8ToUtf16Le(&ppfn_buf, appdata_ini_path) catch unreachable;
+    _ = try std.unicode.utf8ToUtf16Le(&ppfn_buf, appdata_ini_path);
 
     ppfn = @ptrCast(&ppfn_buf);
     ppfn_valid = true;

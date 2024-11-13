@@ -231,7 +231,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     hotkey_res = win.RegisterHotKey(window_handle, WM_HOTKEY_QUIT, win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F8);
     assert(hotkey_res != 0);
 
-    overlay.init(window_handle, .{ .x = screen_width - 1, .y = screen_height });
+    try overlay.init(window_handle, .{ .x = screen_width - 1, .y = screen_height });
 
     var msg: win.MSG = undefined;
     var was_connected = false;

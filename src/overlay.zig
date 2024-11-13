@@ -136,12 +136,14 @@ var widgets = [_]Widget{
     },
 };
 
-pub fn init(hWnd: win.HWND, w_size: Vector2i) void {
+pub const Overlay_Init_Error = serializer.Serializer_Init_Error || error{};
+
+pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
     hwnd = hWnd;
     window_size = w_size;
     window_rect = .{ .left = 0, .right = window_size.x, .bottom = 0, .top = window_size.y };
 
-    serializer.init();
+    try serializer.init();
 
     for (&widgets) |*widget| widget.deserialize();
 
