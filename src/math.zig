@@ -2,7 +2,7 @@ const std = @import("std");
 const assert = std.debug.assert;
 
 pub fn Vector2(comptime T: type) type {
-    return extern struct {
+    return packed struct {
         x: T = 0,
         y: T = 0,
 
@@ -17,18 +17,18 @@ pub fn Vector2(comptime T: type) type {
 }
 
 pub fn Rect(comptime T: type) type {
-    return extern struct {
+    return packed struct {
         left: T,
         right: T,
-        top: T,
         bottom: T,
+        top: T,
 
         pub const Type = T;
 
-        pub fn init(left: T, right: T, top: T, bottom: T) @This() {
+        pub fn init(left: T, right: T, bottom: T, top: T) @This() {
             assert(right > left);
             assert(top > bottom);
-            return @This(){ .left = left, .right = right, .top = top, .bottom = bottom };
+            return @This(){ .left = left, .right = right, .bottom = bottom, .top = top };
         }
 
         pub inline fn width(this: *const @This()) T {
@@ -65,6 +65,10 @@ pub fn Rect(comptime T: type) type {
 
         pub fn intersects_point(this: *const @This(), p: Vector2(T)) bool {
             return p.x >= this.left and p.x <= this.right and p.y >= this.bottom and p.y <= this.top;
+        }
+
+        pub fn valid(this: *const @This()) bool {
+            return this.left < this.right and this.bottom < this.top;
         }
     };
 }

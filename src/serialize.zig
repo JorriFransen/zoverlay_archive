@@ -98,7 +98,8 @@ pub fn read_rect(section_name: []const u16, key_name: []const u16, default: *con
 
     const len = win.GetPrivateProfileStringW(@ptrCast(section_name), @ptrCast(key_name), @ptrCast(default_str.ptr), @ptrCast(&buf), buf_max, ppfn);
 
-    return rect_from_wide_string(buf[0..len]);
+    const result = rect_from_wide_string(buf[0..len]);
+    return result;
 }
 
 pub fn write_rect(section_name: []const u16, key_name: []const u16, rect: *const Rect) void {
@@ -112,6 +113,8 @@ pub fn write_rect(section_name: []const u16, key_name: []const u16, rect: *const
 }
 
 inline fn rect_to_wide_string(rect: *const Rect) []const u16 {
+    assert(rect.valid());
+
     const buf_max = RECT_MAX_STRING_LENGTH;
     var buf: [buf_max]u8 = undefined;
 
@@ -140,5 +143,8 @@ inline fn rect_from_wide_string(wide_str: []const u16) Rect {
 
     assert(it.next() == null);
     assert(@sizeOf(@TypeOf(numbers)) == @sizeOf(Rect));
-    return @bitCast(numbers);
+
+    const result: Rect = @bitCast(numbers);
+    assert(result.valid());
+    return result;
 }
