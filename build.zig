@@ -1,4 +1,5 @@
 const std = @import("std");
+const InstallDir = std.Build.InstallDir;
 
 // Although this function looks imperative, note that its job is to
 // declaratively construct a build graph that will be executed by an external
@@ -48,11 +49,6 @@ pub fn build(b: *std.Build) void {
         .include_paths = &.{windows_include_path},
     });
 
-    // This declares intent for the executable to be installed into the
-    // standard location when the user invokes the "install" step (the default
-    // step when running `zig build`).
-    b.installArtifact(exe);
-
     // This *creates* a Run step in the build graph, to be executed when another
     // step is evaluated that depends on it. The next line below will establish
     // such a dependency.
@@ -92,4 +88,23 @@ pub fn build(b: *std.Build) void {
     // running the unit tests.
     const test_step = b.step("test", "Run unit tests");
     test_step.dependOn(&run_exe_unit_tests.step);
+
+    const install_dir = InstallDir{ .custom = switch (optimize) {
+        .Debug => "debug",
+        else => "release",
+    } };
+    const exe_install_artifact = b.addInstallArtifact(exe, .{ .dest_dir = .{ .override = install_dir } });
+
+    var final_step = &exe_install_artifact.step;
+
+    if (optimize != .Debug) {
+        const inno_setup_run = b.addSystemCommand(&.{"iscc"});
+        inno_setup_run.addArg("/Q");
+        inno_setup_run.addFileArg(b.path("installer.iss"));
+
+        inno_setup_run.step.dependOn(&exe_install_artifact.step);
+        final_step = &inno_setup_run.step;
+    }
+
+    b.getInstallStep().dependOn(final_step);
 }

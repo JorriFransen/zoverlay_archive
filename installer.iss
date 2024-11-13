@@ -10,12 +10,12 @@ UninstallDisplayIcon={app}\zoverlay.exe
 Compression=lzma2
 SolidCompression=yes
 OutputBaseFilename=zoverlay-installer
-OutputDir="zig-out\bin"
+OutputDir="zig-out\release\"
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
 [Files]
-Source: "zig-out/bin/zoverlay.exe"; DestDir: "{app}"
+Source: "zig-out\release\zoverlay.exe"; DestDir: "{app}"
 
 [Icons]
 Name: "{autoprograms}\zoverlay"; Filename: "{app}\zoverlay.exe"
