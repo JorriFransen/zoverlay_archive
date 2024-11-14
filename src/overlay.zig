@@ -348,9 +348,9 @@ pub fn draw() void {
     if (edit_mode) {
         for (&widgets) |widget| {
             // border rect
-            renderer.im_rect(widget.border_rect(), .{ .red = 0.5, .green = 0.5, .blue = 0.5, .alpha = 0.9 });
+            renderer.im_rect(widget.border_rect(), .{ .r = 0.5, .g = 0.5, .b = 0.5, .a = 0.9 });
 
-            renderer.im_rect(widget.rect, .{ .red = 0.3, .green = 0.3, .blue = 0.3, .alpha = 0.9 });
+            renderer.im_rect(widget.rect, .{ .r = 0.3, .g = 0.3, .b = 0.3, .a = 0.9 });
         }
     } else if (irsdk.has_connection() or builtin.mode == .Debug) {
         for (&widgets) |*widget| {
@@ -391,7 +391,6 @@ fn draw_graph(widget: *const Widget) void {
     const wheight: gl.GLfloat = @floatFromInt(rect.height());
     const bl = rect.pos_bl();
 
-    // Background box
     renderer.im_rect(rect, box_color);
 
     const hq = @divTrunc(rect.height(), 4);
@@ -406,7 +405,7 @@ fn draw_graph(widget: *const Widget) void {
         .{ .x = rect.right, .y = q2y },
         .{ .x = rect.left, .y = q3y },
         .{ .x = rect.right, .y = q3y },
-    }, .{ .width = 1, .color = Color.WHITE.set_alpha(0.3) });
+    }, .{ .width = 1, .color = .{ .r = 0.2, .g = 0.2, .b = 0.2 } });
 
     const x_step = wwidth / @as(f32, @floatFromInt(Input_Sample_Buffer.capacity - 1));
 

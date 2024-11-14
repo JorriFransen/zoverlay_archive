@@ -12,23 +12,23 @@ pub const Rect = m.Rect(gl.GLint);
 var dc: win.HDC = undefined;
 
 pub const Color = struct {
-    red: f32 = 0,
-    green: f32 = 0,
-    blue: f32 = 0,
-    alpha: f32 = 1,
+    r: f32 = 0,
+    g: f32 = 0,
+    b: f32 = 0,
+    a: f32 = 1,
 
     pub fn set_alpha(this: *const @This(), a: f32) @This() {
         var result = this.*;
-        result.alpha = a;
+        result.a = a;
         return result;
     }
 
-    pub const RED = Color{ .red = 1, .green = 0, .blue = 0, .alpha = 1 };
-    pub const GREEN = Color{ .red = 0, .green = 1, .blue = 0, .alpha = 1 };
-    pub const BLUE = Color{ .red = 0, .green = 0, .blue = 1, .alpha = 1 };
-    pub const WHITE = Color{ .red = 1, .green = 1, .blue = 1, .alpha = 1 };
-    pub const BLACK = Color{ .red = 0.004, .green = 0.004, .blue = 0.004, .alpha = 1 }; // Pure black will be transparent in edit mode!
-    pub const YELLOW = Color{ .red = 1, .green = 1, .blue = 0 };
+    pub const RED = Color{ .r = 1, .g = 0, .b = 0, .a = 1 };
+    pub const GREEN = Color{ .r = 0, .g = 1, .b = 0, .a = 1 };
+    pub const BLUE = Color{ .r = 0, .g = 0, .b = 1, .a = 1 };
+    pub const WHITE = Color{ .r = 1, .g = 1, .b = 1, .a = 1 };
+    pub const BLACK = Color{ .r = 0.004, .g = 0.004, .b = 0.004, .a = 1 }; // Pure black will be transparent in edit mode!
+    pub const YELLOW = Color{ .r = 1, .g = 1, .b = 0 };
 };
 
 pub fn start(hwnd: win.HWND) void {
@@ -40,7 +40,7 @@ pub fn start(hwnd: win.HWND) void {
     gl.loadIdentity();
 
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     gl.enable(gl.MULTISAMPLE);
 }
