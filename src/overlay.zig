@@ -72,6 +72,8 @@ pub const Input_State = struct {
     }
 };
 
+var last_input_state: Input_State = undefined;
+
 const Edit_Type = enum {
     None,
     Move,
@@ -172,6 +174,7 @@ inline fn load_cursor(cursor: win.ResourceNamePtrW) win.HCURSOR {
 }
 
 pub fn update(dt: f64, input: *const Input_State) void {
+    last_input_state = input.*;
     const mp = input.mouse_pos;
 
     if (!edit_mode) {
@@ -349,7 +352,7 @@ pub fn draw() void {
 
             renderer.im_rect(widget.rect, .{ .red = 0.3, .green = 0.3, .blue = 0.3, .alpha = 0.9 });
         }
-    } else {
+    } else if (irsdk.has_connection() or builtin.mode == .Debug) {
         for (&widgets) |*widget| {
             widget.draw();
         }
@@ -364,9 +367,9 @@ fn update_graph(_: *const Widget, dt: f64, _: *const Input_State) void {
             sample_buffer.put(.{
                 .throttle = throttle_percentage.*,
                 .brake = brake_percentage.*,
-                .clutch = clutch_percentage.*,
+                .clutch = 1 - clutch_percentage.*,
             });
-        } else if (builtin.mode == .Debug) {
+        } else if (comptime builtin.mode == .Debug) {
             const ts = (@sin(elapsed_time) + 1) * 0.5;
             const bs = (@sin(elapsed_time + 1) + 1) * 0.5;
             const cs = (@sin(elapsed_time - 1) + 1) * 0.5;

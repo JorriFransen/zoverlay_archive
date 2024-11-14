@@ -7,3 +7,8 @@ docgen_tmp/
 
 # ---> zoverlay
 zoverlay.ini
+
+
+# ---> misc
+.vs
+zoverlay.sln

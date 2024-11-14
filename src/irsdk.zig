@@ -1,4 +1,5 @@
 const std = @import("std");
+const dlog = std.log.debug;
 const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
 const win = @import("windows/windows.zig");
@@ -155,7 +156,7 @@ pub fn update() void {
         if (!connected and h.status == .Connected) {
             connected = true;
 
-            std.debug.print("IRSDK connected!\n", .{});
+            dlog("IRSDK connected!", .{});
 
             if (h.ver != IRSDK_VER) @panic("Mismatching IRSDK_VER");
 

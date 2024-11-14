@@ -49,6 +49,7 @@ pub const wgl = struct {
     pub const NO_ACCELERATION_ARB = 0x2025;
     pub const FULL_ACCELERATION_ARB = 0x2027;
     pub const TYPE_RGBA_ARB = 0x202B;
+    pub const SAMPLE_BUFFERS_ARB = 0x2041;
     pub const SAMPLES_ARB = 0x2042;
     pub const CONTEXT_MAJOR_VERSION_ARB = 0x2091;
     pub const CONTEXT_MINOR_VERSION_ARB = 0x2092;
@@ -149,12 +150,12 @@ pub const wgl = struct {
         _ = wgl.deleteContext(rc);
     }
 
-    fn aa(attribs: *[40]c_int, idx: *c_uint, a: c_int) void {
+    inline fn aa(attribs: *[40]c_int, idx: *c_uint, a: c_int) void {
         attribs[@intCast(idx.*)] = a;
         idx.* += 1;
     }
 
-    fn av(attribs: *[40]c_int, values: *[40]c_int, a: c_int) c_int {
+    inline fn av(attribs: *[40]c_int, values: *[40]c_int, a: c_int) c_int {
         for (0..attribs.len) |i| {
             if (attribs[i] == a) return values[i];
         }
@@ -163,7 +164,7 @@ pub const wgl = struct {
         return 0;
     }
 
-    pub fn choose_pixel_format(allocator: *const std.mem.Allocator, dc: w.HDC) !c_int {
+    pub fn choose_pixel_format(allocator: *const std.mem.Allocator, dc: w.HDC, wanted_config: FB_Config) !c_int {
         var native_count = w.DescribePixelFormat(dc, 1, @sizeOf(w.PIXELFORMATDESCRIPTOR), null);
 
         var attribs = std.mem.zeroes([40]c_int);
@@ -196,6 +197,7 @@ pub const wgl = struct {
         aa(&attribs, &attrib_count, DOUBLE_BUFFER_ARB);
 
         if (wgl.ARB_multisample) {
+            aa(&attribs, &attrib_count, SAMPLE_BUFFERS_ARB);
             aa(&attribs, &attrib_count, SAMPLES_ARB);
         }
 
@@ -217,6 +219,8 @@ pub const wgl = struct {
 
         var configs: ArrayList(FB_Config) = try .initCapacity(allocator.*, usable_count);
         defer configs.deinit();
+
+        std.debug.assert(wgl.ARB_multisample);
 
         for (0..@intCast(native_count)) |i| {
             const pixel_format: c_int = @intCast(i + 1);
@@ -251,9 +255,9 @@ pub const wgl = struct {
             u.accum_alpha_bits = @intCast(av(&attribs, &values, ACCUM_ALPHA_BITS_ARB));
 
             u.aux_buffer = @intCast(av(&attribs, &values, AUX_BUFFERS_ARB));
+            u.samples = av(&attribs, &values, SAMPLES_ARB);
 
             if (av(&attribs, &values, AUX_BUFFERS_ARB) != 0) u.stereo = true;
-            if (wgl.ARB_multisample) u.samples = av(&attribs, &values, AUX_BUFFERS_ARB);
 
             if (av(&attribs, &values, FRAMEBUFFER_SRGB_CAPABLE_ARB) != 0) u.sRGB = true;
 
@@ -296,13 +300,13 @@ pub const wgl = struct {
             {
                 color_diff = 0;
 
-                const red_diff = 8 - @as(i32, @intCast(config.red_bits));
+                const red_diff = wanted_config.red_bits - @as(i32, @intCast(config.red_bits));
                 color_diff += @intCast(red_diff * red_diff);
 
-                const green_diff = 8 - @as(i32, @intCast(config.green_bits));
+                const green_diff = wanted_config.green_bits - @as(i32, @intCast(config.green_bits));
                 color_diff += @intCast(green_diff * green_diff);
 
-                const blue_diff = 8 - @as(i32, @intCast(config.blue_bits));
+                const blue_diff = wanted_config.blue_bits - @as(i32, @intCast(config.blue_bits));
                 color_diff += @intCast(blue_diff * blue_diff);
             }
 
@@ -310,28 +314,28 @@ pub const wgl = struct {
             {
                 extra_diff = 0;
 
-                const alpha_diff = 8 - @as(i32, @intCast(config.alpha_bits));
+                const alpha_diff = wanted_config.alpha_bits - @as(i32, @intCast(config.alpha_bits));
                 extra_diff += @intCast(alpha_diff * alpha_diff);
 
-                const depth_diff = 24 - @as(i32, @intCast(config.depth_bits));
+                const depth_diff = wanted_config.depth_bits - @as(i32, @intCast(config.depth_bits));
                 extra_diff += @intCast(depth_diff * depth_diff);
 
-                const stencil_diff = 8 - @as(i32, @intCast(config.stencil_bits));
+                const stencil_diff = wanted_config.stencil_bits - @as(i32, @intCast(config.stencil_bits));
                 extra_diff += @intCast(stencil_diff * stencil_diff);
 
-                const acc_red_diff = 0 - @as(i32, @intCast(config.accum_red_bits));
+                const acc_red_diff = wanted_config.accum_red_bits - @as(i32, @intCast(config.accum_red_bits));
                 extra_diff += @intCast(acc_red_diff * acc_red_diff);
 
-                const acc_green_diff = 0 - @as(i32, @intCast(config.accum_green_bits));
+                const acc_green_diff = wanted_config.accum_green_bits - @as(i32, @intCast(config.accum_green_bits));
                 extra_diff += @intCast(acc_green_diff * acc_green_diff);
 
-                const acc_blue_diff = 0 - @as(i32, @intCast(config.accum_blue_bits));
+                const acc_blue_diff = wanted_config.accum_blue_bits - @as(i32, @intCast(config.accum_blue_bits));
                 extra_diff += @intCast(acc_blue_diff * acc_blue_diff);
 
-                const acc_alpha_diff = 0 - @as(i32, @intCast(config.accum_alpha_bits));
+                const acc_alpha_diff = wanted_config.accum_alpha_bits - @as(i32, @intCast(config.accum_alpha_bits));
                 extra_diff += @intCast(acc_alpha_diff * acc_alpha_diff);
 
-                const sample_diff = 0 - @as(i32, @intCast(config.samples));
+                const sample_diff = wanted_config.samples - @as(i32, @intCast(config.samples));
                 extra_diff += @intCast(sample_diff * sample_diff);
 
                 if (config.sRGB) extra_diff += 1;
@@ -359,22 +363,22 @@ pub const wgl = struct {
     }
 };
 
-const FB_Config = struct {
-    red_bits: u8 = 0,
-    green_bits: u8 = 0,
-    blue_bits: u8 = 0,
-    alpha_bits: u8 = 0,
-    depth_bits: u8 = 0,
-    stencil_bits: u8 = 0,
+pub const FB_Config = struct {
+    red_bits: u8 = 8,
+    green_bits: u8 = 8,
+    blue_bits: u8 = 8,
+    alpha_bits: u8 = 8,
+    depth_bits: u8 = 24,
+    stencil_bits: u8 = 8,
     accum_red_bits: u8 = 0,
     accum_green_bits: u8 = 0,
     accum_blue_bits: u8 = 0,
     accum_alpha_bits: u8 = 0,
     aux_buffer: u8 = 0,
     stereo: bool = false,
-    samples: i32 = 0,
-    sRGB: bool = false,
-    double_buffer: bool = false,
+    samples: i32 = 4,
+    sRGB: bool = true,
+    double_buffer: bool = true,
     handle: c_int = 0,
 };
 

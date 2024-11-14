@@ -67,6 +67,18 @@ pub fn Rect(comptime T: type) type {
             return .{ .x = this.left, .y = this.bottom };
         }
 
+        pub fn pos_tl(this: *const @This()) Vector2(T) {
+            return .{ .x = this.left, .y = this.top };
+        }
+
+        pub fn pos_br(this: *const @This()) Vector2(T) {
+            return .{ .x = this.right, .y = this.bottom };
+        }
+
+        pub fn pos_tr(this: *const @This()) Vector2(T) {
+            return .{ .x = this.right, .y = this.top };
+        }
+
         pub fn intersects_point(this: *const @This(), p: Vector2(T)) bool {
             return p.x >= this.left and p.x <= this.right and p.y >= this.bottom and p.y <= this.top;
         }

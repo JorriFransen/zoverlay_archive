@@ -1,6 +1,8 @@
 const std = @import("std");
 const assert = std.debug.assert;
 const dlog = std.log.debug;
+const elog = std.log.err;
+const ilog = std.log.info;
 const math = std.math;
 const W = std.unicode.utf8ToUtf16LeStringLiteral;
 
@@ -61,7 +63,7 @@ pub export fn wWinMain(instance: win.HINSTANCE, prev_instance: ?win.HINSTANCE, c
     }
 
     zmain(instance, cmd_show) catch |err| {
-        std.log.err("{s}", .{@errorName(err)});
+        elog("{s}", .{@errorName(err)});
         if (@errorReturnTrace()) |trace| {
             std.debug.dumpStackTrace(trace.*);
         }
@@ -76,7 +78,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     if (win.LoadLibraryW(W("Opengl32"))) |lib| {
         gl_lib = lib;
     } else {
-        std.log.err("Failed to load Opengl library", .{});
+        elog("Failed to load Opengl library", .{});
         return error.GL_Error;
     }
     defer _ = win.FreeLibrary(gl_lib);
@@ -125,14 +127,14 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     if (win.LoadImageW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON), win.IMAGE_ICON, 0, 0, win.LR_DEFAULTSIZE | win.LR_SHARED)) |ihandle| {
         icon = @ptrCast(ihandle);
     } else {
-        std.log.err("Failed to load icon", .{});
+        elog("Failed to load icon", .{});
         return error.Win32_Error;
     }
 
     if (win.LoadImageW(instance, win.MAKEINTRESOURCEW(win.IDI_TRAY_ICON_MONO), win.IMAGE_ICON, 0, 0, win.LR_DEFAULTSIZE | win.LR_SHARED)) |ihandle| {
         icon_mono = @ptrCast(ihandle);
     } else {
-        std.log.err("Failed to load icon", .{});
+        elog("Failed to load icon", .{});
         return error.Win32_Error;
     }
 
@@ -163,19 +165,21 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     const dc = win.GetDC(window_handle).?;
 
-    const pixel_format = try wgl.choose_pixel_format(&gpa, dc);
+    const pixel_format = try wgl.choose_pixel_format(&gpa, dc, .{});
     if (pixel_format == 0) {
         return error.GL_Error;
     }
 
     var pfd: win.PIXELFORMATDESCRIPTOR = undefined;
     if (win.DescribePixelFormat(dc, pixel_format, @sizeOf(@TypeOf(pfd)), &pfd) == 0) {
-        std.log.err("WGL: Failed to retrieve PFD for selected pixel format", .{});
+        elog("WGL: Failed to retrieve PFD for selected pixel format", .{});
         return error.GL_Error;
     }
 
+    // dlog("Chosen pixel format: {}", .{pfd});
+
     if (win.SetPixelFormat(dc, pixel_format, &pfd) == win.FALSE) {
-        std.log.err("WGL: Failed to set selected pixel format", .{});
+        elog("WGL: Failed to set selected pixel format", .{});
         return error.GL_Error;
     }
 
@@ -196,7 +200,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     }
 
     if (wgl.makeCurrent(dc, gl_context) == win.FALSE) {
-        std.log.err("Failed to make gl context current", .{});
+        elog("Failed to make gl context current", .{});
         return error.GL_Error;
     }
 
@@ -215,16 +219,23 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     var profile: gl.GLint = undefined;
     gl.getIntegerv(gl.CONTEXT_PROFILE_MASK, &profile);
-    std.log.info("GL_CONTEXT_PROFILE_MASK: {}", .{profile});
+    ilog("GL_CONTEXT_PROFILE_MASK: {}", .{profile});
 
     const gl_vendor_str = gl.getString(gl.VENDOR).?;
-    std.log.info("GL_VENDOR: {s}", .{gl_vendor_str});
+    ilog("GL_VENDOR: {s}", .{gl_vendor_str});
     const gl_renderer_str = gl.getString(gl.RENDERER).?;
-    std.log.info("GL_RENDERER: {s}", .{gl_renderer_str});
+    ilog("GL_RENDERER: {s}", .{gl_renderer_str});
     const gl_version_str = gl.getString(gl.VERSION).?;
-    std.log.info("GL_VERSION: {s}", .{gl_version_str});
+    ilog("GL_VERSION: {s}", .{gl_version_str});
     const glsl_version_str = gl.getString(gl.SHADING_LANGUAGE_VERSION).?;
-    std.log.info("GLSL_VERSION: {s}", .{glsl_version_str});
+    ilog("GLSL_VERSION: {s}", .{glsl_version_str});
+
+    var sample_count: gl.GLint = undefined;
+    gl.getIntegerv(gl.SAMPLES, &sample_count);
+    ilog("GL_SAMPLES: {}", .{sample_count});
+
+    gl.getIntegerv(gl.SAMPLE_BUFFERS, &sample_count);
+    ilog("GL_SAMPLE_BUFFERS: {}", .{sample_count});
 
     var hotkey_res = win.RegisterHotKey(window_handle, WM_HOTKEY_TOGGLE_EDIT, win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F7);
     assert(hotkey_res != 0);
@@ -348,14 +359,8 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
 
         win.WM_HOTKEY => {
             switch (wParam) {
-                WM_HOTKEY_TOGGLE_EDIT => {
-                    overlay.toggle_edit_mode();
-                },
-
-                WM_HOTKEY_QUIT => {
-                    win.PostQuitMessage(0);
-                },
-
+                WM_HOTKEY_TOGGLE_EDIT => overlay.toggle_edit_mode(),
+                WM_HOTKEY_QUIT => win.PostQuitMessage(0),
                 else => {},
             }
             return 0;

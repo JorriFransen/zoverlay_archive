@@ -28,6 +28,7 @@ pub const Color = struct {
     pub const BLUE = Color{ .red = 0, .green = 0, .blue = 1, .alpha = 1 };
     pub const WHITE = Color{ .red = 1, .green = 1, .blue = 1, .alpha = 1 };
     pub const BLACK = Color{ .red = 0.004, .green = 0.004, .blue = 0.004, .alpha = 1 }; // Pure black will be transparent in edit mode!
+    pub const YELLOW = Color{ .red = 1, .green = 1, .blue = 0 };
 };
 
 pub fn start(hwnd: win.HWND) void {
@@ -37,6 +38,11 @@ pub fn start(hwnd: win.HWND) void {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     gl.loadIdentity();
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    gl.enable(gl.MULTISAMPLE);
 }
 
 pub fn end(hwnd: win.HWND) void {
@@ -52,14 +58,27 @@ inline fn im_vertex(v: *const Vector2i) void {
     gl.vertex2iv(@ptrCast(v));
 }
 
+pub const Triangle_Params = struct {
+    color: Color = .{},
+};
+
+pub fn im_triangle(p1: Vector2i, p2: Vector2i, p3: Vector2i, params: Triangle_Params) void {
+    gl.begin(gl.TRIANGLES);
+    {
+        im_color(&params.color);
+
+        im_vertex(&p1);
+        im_vertex(&p2);
+        im_vertex(&p3);
+    }
+    gl.end();
+}
+
 pub fn im_rect(r: Rect, c: Color) void {
     const p1 = Vector2i{ .x = r.left, .y = r.top };
     const p2 = Vector2i{ .x = r.left, .y = r.bottom };
     const p3 = Vector2i{ .x = r.right, .y = r.bottom };
     const p4 = Vector2i{ .x = r.right, .y = r.top };
-
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     gl.begin(gl.TRIANGLES);
     {
@@ -84,9 +103,6 @@ pub const Line_Params = struct {
 pub fn im_lines(points: []const Vector2i, params: Line_Params) void {
     assert(points.len % 2 == 0);
 
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
     gl.lineWidth(@floatFromInt(params.width));
     gl.begin(gl.LINES);
     {
@@ -100,22 +116,6 @@ pub fn im_lines(points: []const Vector2i, params: Line_Params) void {
 }
 
 pub fn im_lines_strip(points: []Vector2i, params: Line_Params) void {
-    // if (params.alias) {
-    //     gl.enable(gl.LINE_SMOOTH);
-    //     gl.enable(gl.BLEND);
-    //     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    //     gl.depthMask(gl.FALSE);
-    //     gl.hint(gl.LINE_SMOOTH_HINT, gl.NICEST);
-    // } else {
-    //     gl.disable(gl.LINE_SMOOTH);
-    //     gl.disable(gl.BLEND);
-    //     gl.depthMask(gl.TRUE);
-    //     gl.hint(gl.LINE_SMOOTH_HINT, gl.DONT_CARE);
-    // }
-
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
     gl.lineWidth(@floatFromInt(params.width));
     gl.begin(gl.LINE_STRIP);
     {
