@@ -4,6 +4,8 @@ const dlog = std.log.debug;
 const W = std.unicode.utf8ToUtf16LeStringLiteral;
 const zeroinit = std.mem.zeroes;
 
+const builtin = @import("builtin");
+
 pub const irsdk = @import("irsdk.zig");
 
 pub const renderer = @import("renderer.zig");
@@ -45,7 +47,7 @@ const SAMPLE_COUNT = 64 * 6;
 const Input_Sample_Buffer = Sample_Buffer(f32, SAMPLE_COUNT);
 
 var graph_points: [SAMPLE_COUNT]Vector2i = undefined;
-var throttle_sample_buffer = Input_Sample_Buffer.init();
+var sample_buffer = Input_Sample_Buffer.init();
 
 var hwnd: win.HWND = undefined;
 var window_size: Vector2i = undefined;
@@ -84,8 +86,6 @@ const Widget = struct {
 
     name: []const u8,
     rect: Rect,
-
-    line_params: renderer.Lines_Params = .{},
 
     update_fn: ?Update_FN,
     draw_fn: ?Draw_FN,
@@ -356,56 +356,105 @@ pub fn draw() void {
     }
 }
 
-fn update_graph(_: *const Widget, _: f64, _: *const Input_State) void {
-    if (!edit_mode) throttle_sample_buffer.put(.{ .value = throttle_percentage.* });
+var elapsed_time: f64 = 0;
+
+fn update_graph(_: *const Widget, dt: f64, _: *const Input_State) void {
+    if (!edit_mode) {
+        if (irsdk.has_connection()) {
+            sample_buffer.put(.{
+                .throttle = throttle_percentage.*,
+                .brake = brake_percentage.*,
+                .clutch = clutch_percentage.*,
+            });
+        } else if (builtin.mode == .Debug) {
+            const ts = (@sin(elapsed_time) + 1) * 0.5;
+            const bs = (@sin(elapsed_time + 1) + 1) * 0.5;
+            const cs = (@sin(elapsed_time - 1) + 1) * 0.5;
+
+            sample_buffer.put(.{
+                .throttle = @as(f32, @floatCast(ts)),
+                .brake = @as(f32, @floatCast(bs * 0.75)),
+                .clutch = @as(f32, @floatCast(cs * 0.5)),
+            });
+
+            elapsed_time += dt;
+        }
+    }
 }
 
 fn draw_graph(widget: *const Widget) void {
-    const wwidth: gl.GLfloat = @floatFromInt(widget.rect.width());
-    const wheight: gl.GLfloat = @floatFromInt(widget.rect.height());
+    const rect = widget.rect;
+    const wwidth: gl.GLfloat = @floatFromInt(rect.width());
+    const wheight: gl.GLfloat = @floatFromInt(rect.height());
+    const bl = rect.pos_bl();
 
-    const bl = widget.rect.pos_bl();
+    // Background box
+    renderer.im_rect(rect, box_color);
 
-    var x_cur: f32 = 0;
+    const hq = @divTrunc(rect.height(), 4);
+    const q1y = rect.bottom + hq;
+    const q2y = rect.bottom + @divTrunc(rect.height(), 2);
+    const q3y = rect.bottom + (hq * 3);
+
+    renderer.im_lines(&.{
+        .{ .x = rect.left, .y = q1y },
+        .{ .x = rect.right, .y = q1y },
+        .{ .x = rect.left, .y = q2y },
+        .{ .x = rect.right, .y = q2y },
+        .{ .x = rect.left, .y = q3y },
+        .{ .x = rect.right, .y = q3y },
+    }, .{ .width = 1, .color = Color.WHITE.set_alpha(0.3) });
+
     const x_step = wwidth / @as(f32, @floatFromInt(Input_Sample_Buffer.capacity - 1));
 
-    var sample_idx = throttle_sample_buffer.head;
+    const field_names = comptime std.meta.fieldNames(Input_Sample_Buffer.Sample_Type);
+    const colors = [_]Color{ Color.GREEN, Color.RED, Color.BLUE };
 
-    for (0..SAMPLE_COUNT) |i| {
-        if (sample_idx >= SAMPLE_COUNT) sample_idx = 0;
+    inline for (field_names, colors) |field_name, color| {
+        var x_cur: f32 = 0;
+        var sample_idx = sample_buffer.head;
 
-        graph_points[i] = Vector2i.init(
-            @intFromFloat(x_cur),
-            @intFromFloat(throttle_sample_buffer.samples[sample_idx].value * wheight),
-        ).add(bl);
+        for (0..SAMPLE_COUNT) |pi| {
+            if (sample_idx >= SAMPLE_COUNT) sample_idx = 0;
 
-        x_cur += x_step;
-        sample_idx += 1;
+            graph_points[pi] = Vector2i.init(
+                @intFromFloat(x_cur),
+                @intFromFloat(@field(sample_buffer.samples[sample_idx], field_name) * wheight),
+            ).add(bl);
+
+            x_cur += x_step;
+            sample_idx += 1;
+        }
+
+        renderer.im_lines_strip(&graph_points, .{ .color = color });
     }
+}
 
-    renderer.im_rect(widget.rect, box_color);
-    renderer.im_lines(&graph_points, .{ .color = Color.GREEN });
+pub fn Sample(comptime T: type) type {
+    return struct {
+        throttle: T = 0,
+        brake: T = 0,
+        clutch: T = 0,
+
+        pub fn format(value: @This(), comptime _: []const u8, _: std.fmt.FormatOptions, writer: anytype) !void {
+            return writer.print("{}", .{value.value});
+        }
+    };
 }
 
 pub fn Sample_Buffer(comptime T: type, comptime cap: usize) type {
     return struct {
-        const Sample = struct {
-            value: T,
-            pub fn format(value: @This(), comptime _: []const u8, _: std.fmt.FormatOptions, writer: anytype) !void {
-                return writer.print("{}", .{value.value});
-            }
-        };
-
+        const Sample_Type = Sample(T);
         const capacity = cap;
 
-        samples: [cap]Sample = [_]Sample{.{ .value = 0 }} ** cap,
+        samples: [cap]Sample_Type = [_]Sample_Type{.{}} ** cap,
         head: usize = 0,
 
         pub fn init() @This() {
             return @This(){};
         }
 
-        pub fn put(this: *@This(), sample: Sample) void {
+        pub fn put(this: *@This(), sample: Sample_Type) void {
             if (this.head >= capacity) this.head = 0;
 
             this.samples[this.head] = sample;

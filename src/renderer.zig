@@ -1,3 +1,5 @@
+const assert = @import("std").debug.assert;
+
 const win = @import("windows/windows.zig");
 
 const gll = @import("glloader.zig");
@@ -56,6 +58,9 @@ pub fn im_rect(r: Rect, c: Color) void {
     const p3 = Vector2i{ .x = r.right, .y = r.bottom };
     const p4 = Vector2i{ .x = r.right, .y = r.top };
 
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
     gl.begin(gl.TRIANGLES);
     {
         im_color(&c);
@@ -71,14 +76,30 @@ pub fn im_rect(r: Rect, c: Color) void {
     gl.end();
 }
 
-pub const Lines_Params = struct {
+pub const Line_Params = struct {
     color: Color = Color.WHITE,
     width: i32 = 2,
 };
 
-pub fn im_lines(points: []Vector2i, params: Lines_Params) void {
-    gl.lineWidth(@floatFromInt(params.width));
+pub fn im_lines(points: []const Vector2i, params: Line_Params) void {
+    assert(points.len % 2 == 0);
 
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    gl.lineWidth(@floatFromInt(params.width));
+    gl.begin(gl.LINES);
+    {
+        im_color(&params.color);
+        for (0..points.len / 2) |i| {
+            im_vertex(&points[i * 2]);
+            im_vertex(&points[i * 2 + 1]);
+        }
+    }
+    gl.end();
+}
+
+pub fn im_lines_strip(points: []Vector2i, params: Line_Params) void {
     // if (params.alias) {
     //     gl.enable(gl.LINE_SMOOTH);
     //     gl.enable(gl.BLEND);
@@ -92,6 +113,10 @@ pub fn im_lines(points: []Vector2i, params: Lines_Params) void {
     //     gl.hint(gl.LINE_SMOOTH_HINT, gl.DONT_CARE);
     // }
 
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    gl.lineWidth(@floatFromInt(params.width));
     gl.begin(gl.LINE_STRIP);
     {
         im_color(&params.color);
