@@ -43,6 +43,7 @@ pub fn start(hwnd: win.HWND) void {
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     gl.enable(gl.MULTISAMPLE);
+    gl.enable(gl.TEXTURE_2D);
 }
 
 pub fn end(hwnd: win.HWND) void {

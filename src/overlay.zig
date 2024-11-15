@@ -1,6 +1,8 @@
 const std = @import("std");
 const assert = std.debug.assert;
 const dlog = std.log.debug;
+const elog = std.log.err;
+const ilog = std.log.info;
 const W = std.unicode.utf8ToUtf16LeStringLiteral;
 const zeroinit = std.mem.zeroes;
 
@@ -21,6 +23,8 @@ const gl = gll.gl;
 const serializer = @import("serialize.zig");
 
 const util = @import("util.zig");
+
+const stbi = @import("stb.zig").image;
 
 pub var edit_mode = false;
 pub var current_cursor: win.HCURSOR = undefined;
@@ -136,11 +140,13 @@ var widgets = [_]Widget{
         .name = "graph2",
         .rect = .{ .left = 510, .bottom = 510, .right = 800, .top = 800 },
         .update_fn = null,
-        .draw_fn = null,
+        .draw_fn = draw_widget_2,
     },
 };
 
-pub const Overlay_Init_Error = serializer.Serializer_Init_Error || error{};
+pub const Overlay_Init_Error = serializer.Serializer_Init_Error || error{
+    Texture_Load_Error,
+};
 
 pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
     hwnd = hWnd;
@@ -159,7 +165,28 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
     resize_cursor_we = load_cursor(win.IDC_SIZEWE);
 
     current_cursor = default_cursor;
+
+    _ = try Texture.load("res/texture.png");
 }
+
+pub const Texture = struct {
+    width: i32,
+    height: i32,
+    channels: i32,
+    data: [*]u8,
+
+    pub fn load(path: []const u8) !?Texture {
+        var result: Texture = undefined;
+        if (stbi.load(@ptrCast(path), &result.width, &result.height, &result.channels, 0)) |image| {
+            result.data = image;
+            ilog("Loaded texture: {s}", .{path});
+            return result;
+        } else {
+            elog("Failed to load texture: {s}", .{path});
+            return error.Texture_Load_Error;
+        }
+    }
+};
 
 pub fn deinit() void {
     for (widgets) |widget| widget.serialize();
@@ -431,6 +458,8 @@ fn draw_graph(widget: *const Widget) void {
         renderer.im_lines_strip(&graph_points, .{ .color = color });
     }
 }
+
+fn draw_widget_2(_: *const Widget) void {}
 
 pub fn Sample(comptime T: type) type {
     return struct {

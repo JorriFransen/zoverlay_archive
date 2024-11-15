@@ -6,7 +6,7 @@ build-*/
 docgen_tmp/
 
 # ---> zoverlay
-zoverlay.ini
+./zoverlay.ini
 
 
 # ---> misc
