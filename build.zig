@@ -83,7 +83,8 @@ pub fn build(b: *std.Build) void {
         .link_libc = true,
     });
 
-    exe_unit_tests.addIncludePath(.{ .cwd_relative = "src/windows/" });
+    exe_unit_tests.addIncludePath(b.path("src/windows/"));
+    exe_unit_tests.addCSourceFile(.{ .file =b.path("src/stb_image.c") });
 
     const run_exe_unit_tests = b.addRunArtifact(exe_unit_tests);
 

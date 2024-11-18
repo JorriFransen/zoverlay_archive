@@ -1,0 +1,14 @@
+on: [push]
+jobs:
+  build:
+    runs-on: docker
+    container:
+      image: codeberg.org/jorrifransen/zoverlay-builder:latest
+      forcePull: true
+
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd ${{ github.workspace }}
+          zig build --verbose
+      - run: zig build test -fwine --verbose

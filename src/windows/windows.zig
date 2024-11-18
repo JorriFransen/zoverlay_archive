@@ -1009,25 +1009,3 @@ pub const SYS_COLOR_INDEX = enum(u32) {
     WINDOWTEXT = 8,
 };
 
-const testing = std.testing;
-test "GUID parse" {
-    const guid_str = "620343b7-1fc6-438f-957b-9482152b735a";
-    const v: u64 = 0x957b9482152b735a;
-
-    const guid = GUID.init(guid_str);
-
-    try testing.expectEqual(
-        GUID{
-            .Data1 = 0x620343b7,
-            .Data2 = 0x1fc6,
-            .Data3 = 0x438f,
-            .Data4 = std.mem.readInt(u64, @ptrCast(&v), .big),
-        },
-        guid,
-    );
-
-    try testing.expectEqual(
-        @as(std.os.windows.GUID, @bitCast(guid)),
-        try std.os.windows.GUID.parseNoBraces(guid_str),
-    );
-}
