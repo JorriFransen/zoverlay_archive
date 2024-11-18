@@ -24,8 +24,6 @@ const serializer = @import("serialize.zig");
 
 const util = @import("util.zig");
 
-const stbi = @import("stb.zig").image;
-
 pub var edit_mode = false;
 pub var current_cursor: win.HCURSOR = undefined;
 
@@ -144,8 +142,10 @@ var widgets = [_]Widget{
     },
 };
 
+var font_texture: renderer.Texture = undefined;
+
 pub const Overlay_Init_Error = serializer.Serializer_Init_Error || error{
-    Texture_Load_Error,
+    Texture_Data_Load_Error,
 };
 
 pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
@@ -166,27 +166,12 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
 
     current_cursor = default_cursor;
 
-    _ = try Texture.load("res/texture.png");
+    const td = try renderer.Texture_Data.load("res/profontwindows_0.png");
+    font_texture = renderer.Texture.load(&td);
+    defer td.free();
+    dlog("loaded texture: {}", .{td});
+    dlog("  size (bytes): {}", .{td.width * td.height * td.channels});
 }
-
-pub const Texture = struct {
-    width: i32,
-    height: i32,
-    channels: i32,
-    data: [*]u8,
-
-    pub fn load(path: []const u8) !?Texture {
-        var result: Texture = undefined;
-        if (stbi.load(@ptrCast(path), &result.width, &result.height, &result.channels, 0)) |image| {
-            result.data = image;
-            ilog("Loaded texture: {s}", .{path});
-            return result;
-        } else {
-            elog("Failed to load texture: {s}", .{path});
-            return error.Texture_Load_Error;
-        }
-    }
-};
 
 pub fn deinit() void {
     for (widgets) |widget| widget.serialize();
@@ -459,7 +444,9 @@ fn draw_graph(widget: *const Widget) void {
     }
 }
 
-fn draw_widget_2(_: *const Widget) void {}
+fn draw_widget_2(w: *const Widget) void {
+    renderer.im_rect_texture(w.rect, font_texture);
+}
 
 pub fn Sample(comptime T: type) type {
     return struct {

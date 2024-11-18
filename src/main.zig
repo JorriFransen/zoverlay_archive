@@ -51,7 +51,7 @@ pub export fn wWinMain(instance: win.HINSTANCE, prev_instance: ?win.HINSTANCE, c
 
     g_instance = instance;
 
-    if (win.AttachConsole(win.ATTACH_PARENT_PROCESS) == 0) {
+    if (builtin.mode != .Debug and win.AttachConsole(win.ATTACH_PARENT_PROCESS) == 0) {
         if (win.CreateFileW(W("nul"), win.GENERIC_READ | win.GENERIC_WRITE, 0, null, win.OPEN_EXISTING, win.FILE_ATTRIBUTE_NORMAL, null)) |nul_handle| {
             _ = win.SetStdHandle(win.STD_INPUT_HANDLE, nul_handle);
             _ = win.SetStdHandle(win.STD_OUTPUT_HANDLE, nul_handle);
@@ -99,7 +99,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         try win.report_error();
     }
 
-    const screen_width = win.GetSystemMetrics(.CXSCREEN) + 1;
+    const screen_width = win.GetSystemMetrics(.CXSCREEN);
     const screen_height = win.GetSystemMetrics(.CYSCREEN);
 
     dlog("Screen dimensions: {},{}", .{ screen_width, screen_height });
@@ -118,7 +118,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     try win.report_error();
 
-    if (win.CreateWindowExW(ex_style, window_class.lpszClassName, W("ZOverlay"), style, 0, 0, screen_width, screen_height, null, null, instance, null)) |handle| {
+    if (win.CreateWindowExW(ex_style, window_class.lpszClassName, W("ZOverlay"), style, 0, 0, screen_width + 1, screen_height, null, null, instance, null)) |handle| {
         window_handle = handle;
     } else {
         try win.report_error();
@@ -232,16 +232,17 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     var sample_count: gl.GLint = undefined;
     gl.getIntegerv(gl.SAMPLES, &sample_count);
-    ilog("GL_SAMPLES: {}", .{sample_count});
+    dlog("GL_SAMPLES: {}", .{sample_count});
 
     gl.getIntegerv(gl.SAMPLE_BUFFERS, &sample_count);
-    ilog("GL_SAMPLE_BUFFERS: {}", .{sample_count});
+    dlog("GL_SAMPLE_BUFFERS: {}", .{sample_count});
 
     var hotkey_res = win.RegisterHotKey(window_handle, WM_HOTKEY_TOGGLE_EDIT, win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F7);
     assert(hotkey_res != 0);
     hotkey_res = win.RegisterHotKey(window_handle, WM_HOTKEY_QUIT, win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F8);
     assert(hotkey_res != 0);
 
+    renderer.init();
     try overlay.init(window_handle, .{ .x = screen_width - 1, .y = screen_height });
 
     var msg: win.MSG = undefined;
@@ -282,7 +283,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         }
         was_connected = is_connected;
 
-        renderer.start(window_handle);
+        renderer.begin(window_handle);
         overlay.draw();
         renderer.end(window_handle);
 

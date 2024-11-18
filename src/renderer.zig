@@ -1,9 +1,15 @@
-const assert = @import("std").debug.assert;
+const std = @import("std");
+const assert = std.debug.assert;
+const dlog = std.log.debug;
+const elog = std.log.err;
+const ilog = std.log.info;
 
 const win = @import("windows/windows.zig");
 
 const gll = @import("glloader.zig");
 const gl = gll.gl;
+
+const stbi = @import("stb.zig").image;
 
 const m = @import("math.zig");
 pub const Vector2i = m.Vector2(gl.GLint);
@@ -31,19 +37,88 @@ pub const Color = struct {
     pub const YELLOW = Color{ .r = 1, .g = 1, .b = 0 };
 };
 
-pub fn start(hwnd: win.HWND) void {
-    dc = win.GetDC(hwnd).?;
+pub const Texture_Data = struct {
+    width: i32,
+    height: i32,
+    channels: i32,
+    data: [*]const u8,
 
+    pub fn load(path: []const u8) error{Texture_Data_Load_Error}!Texture_Data {
+        var result: Texture_Data = undefined;
+        if (stbi.load(@ptrCast(path), &result.width, &result.height, &result.channels, 0)) |image| {
+            result.data = image;
+            ilog("Loaded texture: {s}", .{path});
+            return result;
+        } else {
+            elog("Failed to load texture: {s}", .{path});
+            return error.Texture_Data_Load_Error;
+        }
+    }
+
+    pub fn free(this: *const Texture_Data) void {
+        stbi.free(this.data);
+    }
+};
+
+pub const Texture = struct {
+    handle: gl.GLuint,
+
+    pub fn load(data: *const Texture_Data) Texture {
+        var result: Texture = undefined;
+
+        gl.genTextures(1, &result.handle);
+        result.bind();
+
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+        dlog("  channels: {}", .{data.channels});
+        const format: gl.GLuint = switch (data.channels) {
+            1 => gl.RED,
+            2 => gl.RG,
+            3 => gl.RGB,
+            else => gl.RGBA,
+        };
+
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, data.width, data.height, 0, format, gl.UNSIGNED_BYTE, data.data);
+        gl.generateMipmap(gl.TEXTURE_2D);
+
+        return result;
+    }
+
+    pub fn bind(this: *const Texture) void {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.handle);
+    }
+    pub fn unbind(_: *const Texture) void {
+        gl.bindTexture(gl.TEXTURE_2D, 0);
+    }
+};
+
+pub fn init() void {
     gl.clearColor(0, 0, 0, 0.0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-    gl.loadIdentity();
 
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     gl.enable(gl.MULTISAMPLE);
     gl.enable(gl.TEXTURE_2D);
+
+    gl.enable(gl.CULL_FACE);
+    gl.frontFace(gl.CCW);
+    gl.cullFace(gl.BACK);
+}
+
+pub fn begin(hwnd: win.HWND) void {
+    dc = win.GetDC(hwnd).?;
+
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    gl.loadIdentity();
+    gl.bindTexture(gl.TEXTURE_2D, 0);
 }
 
 pub fn end(hwnd: win.HWND) void {
@@ -57,6 +132,10 @@ inline fn im_color(c: *const Color) void {
 
 inline fn im_vertex(v: *const Vector2i) void {
     gl.vertex2iv(@ptrCast(v));
+}
+
+inline fn im_uv(s: gl.GLfloat, t: gl.GLfloat) void {
+    gl.texCoord2f(s, t);
 }
 
 pub const Triangle_Params = struct {
@@ -91,6 +170,36 @@ pub fn im_rect(r: Rect, c: Color) void {
 
         im_vertex(&p4);
         im_vertex(&p2);
+        im_vertex(&p3);
+    }
+    gl.end();
+}
+
+pub fn im_rect_texture(r: Rect, t: Texture) void {
+    const p1 = Vector2i{ .x = r.left, .y = r.top };
+    const p2 = Vector2i{ .x = r.left, .y = r.bottom };
+    const p3 = Vector2i{ .x = r.right, .y = r.bottom };
+    const p4 = Vector2i{ .x = r.right, .y = r.top };
+
+    t.bind();
+    defer t.unbind();
+
+    im_color(&Color.WHITE);
+
+    gl.begin(gl.TRIANGLES);
+    {
+        im_uv(0, 0);
+        im_vertex(&p1);
+        im_uv(0, 1);
+        im_vertex(&p2);
+        im_uv(1, 0);
+        im_vertex(&p4);
+
+        im_uv(1, 0);
+        im_vertex(&p4);
+        im_uv(0, 1);
+        im_vertex(&p2);
+        im_uv(1, 1);
         im_vertex(&p3);
     }
     gl.end();
