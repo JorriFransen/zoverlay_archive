@@ -37,13 +37,17 @@ pub const Color = struct {
     pub const YELLOW = Color{ .r = 1, .g = 1, .b = 0 };
 };
 
+pub const Texture_Error = error{
+    Texture_Data_Load_Error,
+};
+
 pub const Texture_Data = struct {
     width: i32,
     height: i32,
     channels: i32,
     data: [*]const u8,
 
-    pub fn load(path: []const u8) error{Texture_Data_Load_Error}!Texture_Data {
+    pub fn load(path: []const u8) Texture_Error!Texture_Data {
         var result: Texture_Data = undefined;
         if (stbi.load(@ptrCast(path), &result.width, &result.height, &result.channels, 0)) |image| {
             result.data = image;
@@ -74,19 +78,40 @@ pub const Texture = struct {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
-        dlog("  channels: {}", .{data.channels});
-        const format: gl.GLuint = switch (data.channels) {
-            1 => gl.RED,
-            2 => gl.RG,
-            3 => gl.RGB,
-            else => gl.RGBA,
-        };
+        var format: gl.GLuint = undefined;
 
-        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, data.width, data.height, 0, format, gl.UNSIGNED_BYTE, data.data);
+        var swizzle_params: []const gl.GLint = &.{0};
+
+        switch (data.channels) {
+            1 => {
+                format = gl.RED;
+                swizzle_params = &.{ gl.RED, gl.RED, gl.RED, gl.RED, 0 };
+            },
+            2 => {
+                format = gl.RG;
+                swizzle_params = &.{ gl.RED, gl.RED, gl.RED, gl.ALPHA, 0 };
+            },
+            3 => {
+                format = gl.RGB;
+            },
+            else => {
+                assert(data.channels == 4);
+                format = gl.RGBA;
+            },
+        }
+
+        if (swizzle_params.len > 1) gl.texParameteriv(gl.TEXTURE_2D, gl.TEXTURE_SWIZZLE_RGBA, swizzle_params.ptr);
+
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, data.width, data.height, 0, format, gl.UNSIGNED_BYTE, data.data);
         gl.generateMipmap(gl.TEXTURE_2D);
 
         return result;
+    }
+
+    pub fn load_path(path: []const u8) Texture_Error!Texture {
+        const data = try Texture_Data.load(path);
+        defer data.free();
+        return Texture.load(&data);
     }
 
     pub fn bind(this: *const Texture) void {
@@ -175,7 +200,11 @@ pub fn im_rect(r: Rect, c: Color) void {
     gl.end();
 }
 
-pub fn im_rect_texture(r: Rect, t: Texture) void {
+pub const Texture_Params = struct {
+    color: Color = Color.WHITE,
+};
+
+pub fn im_texture(r: Rect, t: Texture, params: Texture_Params) void {
     const p1 = Vector2i{ .x = r.left, .y = r.top };
     const p2 = Vector2i{ .x = r.left, .y = r.bottom };
     const p3 = Vector2i{ .x = r.right, .y = r.bottom };
@@ -184,7 +213,7 @@ pub fn im_rect_texture(r: Rect, t: Texture) void {
     t.bind();
     defer t.unbind();
 
-    im_color(&Color.WHITE);
+    im_color(&params.color);
 
     gl.begin(gl.TRIANGLES);
     {
