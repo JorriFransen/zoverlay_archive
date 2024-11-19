@@ -296,44 +296,47 @@ pub fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_
 
     var cpos = pos;
 
+    const x_max = f.texture.width / f.cell_width;
+    const f_tw: f32 = @floatFromInt(f.texture.width);
+    const f_th: f32 = @floatFromInt(f.texture.height);
+    const uv_w = @as(f32, @floatFromInt(f.cell_width)) / f_tw;
+    const uv_h = @as(f32, @floatFromInt(f.cell_height)) / f_th;
+
     gl.begin(gl.TRIANGLES);
     {
-        const c = '%';
-        const i = c - 32;
-        const x_max = f.texture.width / f.cell_width;
+        for (str) |c| {
+            const i = c - 32;
 
-        const f_tw: f32 = @floatFromInt(f.texture.width);
-        const f_th: f32 = @floatFromInt(f.texture.height);
+            const uv_x = @as(f32, @floatFromInt((i % x_max) * f.cell_width)) / f_tw;
+            const uv_y = @as(f32, @floatFromInt((i / x_max) * f.cell_height)) / f_th;
 
-        const uv_x = @as(f32, @floatFromInt((i % x_max) * f.cell_width)) / f_tw;
-        const uv_y = @as(f32, @floatFromInt((i / x_max) * f.cell_height)) / f_th;
-        const uv_w = @as(f32, @floatFromInt(f.cell_width)) / f_tw;
-        const uv_h = @as(f32, @floatFromInt(f.cell_height)) / f_th;
+            const uv1 = Vector2f{ .x = uv_x, .y = uv_y };
+            const uv2 = Vector2f{ .x = uv_x, .y = uv_y + uv_h };
+            const uv3 = Vector2f{ .x = uv_x + uv_w, .y = uv_y + uv_h };
+            const uv4 = Vector2f{ .x = uv_x + uv_w, .y = uv_y };
 
-        const uv1 = Vector2f{ .x = uv_x, .y = uv_y };
-        const uv2 = Vector2f{ .x = uv_x, .y = uv_y + uv_h };
-        const uv3 = Vector2f{ .x = uv_x + uv_w, .y = uv_y + uv_h };
-        const uv4 = Vector2f{ .x = uv_x + uv_w, .y = uv_y };
+            const p1 = cpos.add(.{ .y = @intCast(f.cell_height) });
+            const p2 = cpos;
+            const p3 = cpos.add(.{ .x = @intCast(f.cell_width) });
+            const p4 = p3.add(.{ .y = @intCast(f.cell_height) });
 
-        const p1 = cpos.add(.{ .y = @intCast(f.cell_height) });
-        const p2 = cpos;
-        const p3 = cpos.add(.{ .x = @intCast(f.cell_width) });
-        const p4 = p3.add(.{ .y = @intCast(f.cell_height) });
+            // TODO: Use im_texture_uv
+            im_uv(uv1.x, uv1.y);
+            im_vertex(&p1);
+            im_uv(uv2.x, uv2.y);
+            im_vertex(&p2);
+            im_uv(uv4.x, uv4.y);
+            im_vertex(&p4);
 
-        // TODO: Use im_texture_uv
-        im_uv(uv1.x, uv1.y);
-        im_vertex(&p1);
-        im_uv(uv2.x, uv2.y);
-        im_vertex(&p2);
-        im_uv(uv4.x, uv4.y);
-        im_vertex(&p4);
+            im_uv(uv4.x, uv4.y);
+            im_vertex(&p4);
+            im_uv(uv2.x, uv2.y);
+            im_vertex(&p2);
+            im_uv(uv3.x, uv3.y);
+            im_vertex(&p3);
 
-        im_uv(uv4.x, uv4.y);
-        im_vertex(&p4);
-        im_uv(uv2.x, uv2.y);
-        im_vertex(&p2);
-        im_uv(uv3.x, uv3.y);
-        im_vertex(&p3);
+            cpos.x += @intCast(f.cell_width);
+        }
     }
     gl.end();
 }

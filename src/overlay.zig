@@ -439,7 +439,31 @@ fn draw_graph(widget: *const Widget) void {
 }
 
 fn draw_widget_2(w: *const Widget) void {
-    renderer.im_string(w.rect.pos_bl(), &font, "Test!", .{});
+    var p = w.rect.pos_bl();
+    renderer.im_string(p, &font, "Test!", .{});
+
+    const par = renderer.String_Params{ .color = Color.BLACK };
+
+    p = p.sub(.{ .y = @intCast(font.cell_height) });
+    renderer.im_string(p, &font, "_!\"#$%&'()*+,-", par);
+
+    p = p.sub(.{ .y = @intCast(font.cell_height) });
+    renderer.im_string(p, &font, "./0123456789:;", par);
+
+    p = p.sub(.{ .y = @intCast(font.cell_height) });
+    renderer.im_string(p, &font, "<=>?@ABCDEFGHI", par);
+
+    p = p.sub(.{ .y = @intCast(font.cell_height) });
+    renderer.im_string(p, &font, "JKLMNOPQRSTUVW", par);
+
+    p = p.sub(.{ .y = @intCast(font.cell_height) });
+    renderer.im_string(p, &font, "XYZ[\\]^ `abcde", par);
+
+    p = p.sub(.{ .y = @intCast(font.cell_height) });
+    renderer.im_string(p, &font, "fghijklmnopqrs", par);
+
+    p = p.sub(.{ .y = @intCast(font.cell_height) });
+    renderer.im_string(p, &font, "tuvwxyz{|}~", par);
 }
 
 pub fn Sample(comptime T: type) type {
