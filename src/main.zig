@@ -51,7 +51,7 @@ pub export fn wWinMain(instance: win.HINSTANCE, prev_instance: ?win.HINSTANCE, c
 
     g_instance = instance;
 
-    if (builtin.mode != .Debug and win.AttachConsole(win.ATTACH_PARENT_PROCESS) == 0) {
+    if (win.AttachConsole(win.ATTACH_PARENT_PROCESS) == 0) {
         if (win.CreateFileW(W("nul"), win.GENERIC_READ | win.GENERIC_WRITE, 0, null, win.OPEN_EXISTING, win.FILE_ATTRIBUTE_NORMAL, null)) |nul_handle| {
             _ = win.SetStdHandle(win.STD_INPUT_HANDLE, nul_handle);
             _ = win.SetStdHandle(win.STD_OUTPUT_HANDLE, nul_handle);

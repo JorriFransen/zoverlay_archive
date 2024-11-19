@@ -142,10 +142,9 @@ var widgets = [_]Widget{
     },
 };
 
-var font_texture: renderer.Texture = undefined;
-var test_texture: renderer.Texture = undefined;
+var font: renderer.Font = undefined;
 
-pub const Overlay_Init_Error = serializer.Serializer_Init_Error || renderer.Texture_Error;
+pub const Overlay_Init_Error = serializer.Serializer_Init_Error || renderer.Resource_Load_Error;
 
 pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
     hwnd = hWnd;
@@ -165,13 +164,7 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
 
     current_cursor = default_cursor;
 
-    const td = try renderer.Texture_Data.load("res/profont-72_0.png");
-    font_texture = renderer.Texture.load(&td);
-    defer td.free();
-    dlog("loaded texture: {}", .{td});
-    dlog("  size (bytes): {}", .{td.width * td.height * td.channels});
-
-    test_texture = try renderer.Texture.load_path("res/test.png");
+    font = try renderer.Font.load_bitmap_path("res/profont-72_0.png", 36, 72);
 }
 
 pub fn deinit() void {
@@ -446,10 +439,7 @@ fn draw_graph(widget: *const Widget) void {
 }
 
 fn draw_widget_2(w: *const Widget) void {
-    renderer.im_texture(w.rect, font_texture, .{ .color = Color.BLACK });
-
-    const trect = w.rect.move(.{ .x = w.rect.width() * 2 });
-    renderer.im_texture(trect, test_texture, .{});
+    renderer.im_string(w.rect.pos_bl(), &font, "Test!", .{});
 }
 
 pub fn Sample(comptime T: type) type {
