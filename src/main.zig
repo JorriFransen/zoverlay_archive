@@ -289,8 +289,8 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
         const target_dt = 1.0 / 60.0;
         if (dt < target_dt) {
-            const milis: u32 = @intFromFloat((target_dt - dt) * 1000.0);
-            win.Sleep(milis);
+            // const milis: u32 = @intFromFloat((target_dt - dt) * 1000.0);
+            // win.Sleep(milis);
         }
     }
 

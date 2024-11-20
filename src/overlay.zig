@@ -179,12 +179,18 @@ inline fn load_cursor(cursor: win.ResourceNamePtrW) win.HCURSOR {
     }
 }
 
+var last_dt: f64 = undefined;
+var acc: f64 = 0;
+
 pub fn update(dt: f64, input: *const Input_State) void {
     last_input_state = input.*;
     const mp = input.mouse_pos;
 
     if (!edit_mode) {
         irsdk.update();
+
+        last_dt = dt;
+        acc += last_dt;
 
         for (widgets) |widget| widget.update(dt, input);
     } else {
@@ -438,32 +444,37 @@ fn draw_graph(widget: *const Widget) void {
     }
 }
 
+var dt_buf: [128]u8 = undefined;
+var fps_buf: [128]u8 = undefined;
+
+var dt_str: []const u8 = "";
+var fps_str: []const u8 = "";
+
 fn draw_widget_2(w: *const Widget) void {
-    var p = w.rect.pos_bl();
-    renderer.im_string(p, &font, "Test!", .{});
+    if (acc >= 0.05) {
+        acc = 0;
 
-    const par = renderer.String_Params{ .color = Color.BLACK };
+        if (std.fmt.bufPrint(&dt_buf, "dt:  {d:.4}", .{last_dt})) |str| {
+            dt_str = str;
+        } else |_| unreachable;
+
+        const fps = 1 / last_dt;
+
+        if (std.fmt.bufPrint(&fps_buf, "fps: {d:.2}", .{fps})) |str| {
+            fps_str = str;
+        } else |_| unreachable;
+    }
+
+    renderer.im_rect(w.rect, box_color);
+
+    var p = w.rect.pos_tl();
+    p = p.sub(.{ .y = @intCast(font.cell_height) });
+    p = p.add(.{ .x = @intCast(font.cell_width / 2) });
+
+    renderer.im_string(p, &font, dt_str, .{});
 
     p = p.sub(.{ .y = @intCast(font.cell_height) });
-    renderer.im_string(p, &font, "_!\"#$%&'()*+,-", par);
-
-    p = p.sub(.{ .y = @intCast(font.cell_height) });
-    renderer.im_string(p, &font, "./0123456789:;", par);
-
-    p = p.sub(.{ .y = @intCast(font.cell_height) });
-    renderer.im_string(p, &font, "<=>?@ABCDEFGHI", par);
-
-    p = p.sub(.{ .y = @intCast(font.cell_height) });
-    renderer.im_string(p, &font, "JKLMNOPQRSTUVW", par);
-
-    p = p.sub(.{ .y = @intCast(font.cell_height) });
-    renderer.im_string(p, &font, "XYZ[\\]^ `abcde", par);
-
-    p = p.sub(.{ .y = @intCast(font.cell_height) });
-    renderer.im_string(p, &font, "fghijklmnopqrs", par);
-
-    p = p.sub(.{ .y = @intCast(font.cell_height) });
-    renderer.im_string(p, &font, "tuvwxyz{|}~", par);
+    renderer.im_string(p, &font, fps_str, .{});
 }
 
 pub fn Sample(comptime T: type) type {

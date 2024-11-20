@@ -287,7 +287,7 @@ pub const String_Params = struct {
 };
 
 pub fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_Params) void {
-    assert(str.len > 0);
+    if (str.len <= 0) return;
 
     im_color(&params.color);
 
@@ -304,7 +304,10 @@ pub fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_
 
     gl.begin(gl.TRIANGLES);
     {
-        for (str) |c| {
+        for (str) |cc| {
+
+            // TODO: FIXME: ' ' and '_' are swapped in the bitmap
+            const c = if (cc == ' ') '_' else if (cc == '_') ' ' else cc;
             const i = c - 32;
 
             const uv_x = @as(f32, @floatFromInt((i % x_max) * f.cell_width)) / f_tw;
