@@ -165,7 +165,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     const dc = win.GetDC(window_handle).?;
 
-    const pixel_format = try wgl.choose_pixel_format(&gpa, dc, .{});
+    const pixel_format = try wgl.choose_pixel_format(dc, .{});
     if (pixel_format == 0) {
         return error.GL_Error;
     }
@@ -236,6 +236,8 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     gl.getIntegerv(gl.SAMPLE_BUFFERS, &sample_count);
     dlog("GL_SAMPLE_BUFFERS: {}", .{sample_count});
+
+    if (wgl.swapIntervalEXT(1) == win.FALSE) return error.Swap_Interval_Error;
 
     var hotkey_res = win.RegisterHotKey(window_handle, WM_HOTKEY_TOGGLE_EDIT, win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F7);
     assert(hotkey_res != 0);

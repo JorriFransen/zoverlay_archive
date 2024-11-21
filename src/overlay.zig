@@ -371,28 +371,39 @@ pub fn draw() void {
     }
 }
 
-var elapsed_time: f64 = 0;
+const target_sample_rate = 1.0 / 60.0;
+var sin_elapsed_time: f64 = 0;
+var sample_delta: f64 = 0;
 
 fn update_graph(_: *const Widget, dt: f64, _: *const Input_State) void {
     if (!edit_mode) {
-        if (irsdk.has_connection()) {
-            sample_buffer.put(.{
-                .throttle = throttle_percentage.*,
-                .brake = brake_percentage.*,
-                .clutch = 1 - clutch_percentage.*,
-            });
-        } else if (comptime builtin.mode == .Debug) {
-            const ts = (@sin(elapsed_time) + 1) * 0.5;
-            const bs = (@sin(elapsed_time + 1) + 1) * 0.5;
-            const cs = (@sin(elapsed_time - 1) + 1) * 0.5;
+        sample_delta += dt;
 
-            sample_buffer.put(.{
-                .throttle = @as(f32, @floatCast(ts)),
-                .brake = @as(f32, @floatCast(bs * 0.75)),
-                .clutch = @as(f32, @floatCast(cs * 0.5)),
-            });
+        while (sample_delta >= target_sample_rate) {
+            sample_delta -= target_sample_rate;
 
-            elapsed_time += dt;
+            if (irsdk.has_connection()) {
+                sample_buffer.put(.{
+                    .throttle = throttle_percentage.*,
+                    .brake = brake_percentage.*,
+                    .clutch = 1 - clutch_percentage.*,
+                });
+
+                irsdk.update();
+            } else if (comptime builtin.mode == .Debug) {
+                sin_elapsed_time += target_sample_rate;
+                if (sin_elapsed_time >= std.math.tau) sin_elapsed_time -= std.math.tau;
+
+                const ts = (@sin(sin_elapsed_time) + 1) * 0.5;
+                const bs = (@sin(sin_elapsed_time + 1) + 1) * 0.5;
+                const cs = (@sin(sin_elapsed_time - 1) + 1) * 0.5;
+
+                sample_buffer.put(.{
+                    .throttle = @as(f32, @floatCast(ts)),
+                    .brake = @as(f32, @floatCast(bs * 0.75)),
+                    .clutch = @as(f32, @floatCast(cs * 0.5)),
+                });
+            }
         }
     }
 }

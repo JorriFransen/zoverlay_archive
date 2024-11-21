@@ -1,6 +1,2 @@
 
- - Draw the graph in the widget box.
- - Bring active widget to the front in edit mode.
- - Font loading/rendering!
- - Fps widget.
- - Resize border should be inside the widgets client rect, or use a 1 pixel border, but make the collision area for    resizing bigger. 
+ - Frame time drastically increases after switching back from edit mode (or maybe when switching into edit mode) for the first time. After the first switch it stays at this rate...

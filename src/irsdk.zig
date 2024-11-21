@@ -216,7 +216,7 @@ fn update_variables() void {
         return;
     }
 
-    std.os.windows.WaitForSingleObject(data_valid_event_handle.?, 16) catch |err| switch (err) {
+    std.os.windows.WaitForSingleObject(data_valid_event_handle.?, 0) catch |err| switch (err) {
         error.WaitTimeOut => {}, // This is ok, continue
         else => {
             @panic("WaitForSingleObject failure...");

@@ -10,6 +10,8 @@ const cgl = @cImport({
 });
 const w = @import("windows/windows.zig");
 
+const allocators = @import("allocators.zig");
+
 pub const gl = struct {
     pub usingnamespace @import("gl4v3-compat.zig");
 
@@ -164,14 +166,20 @@ pub const wgl = struct {
         return 0;
     }
 
-    pub fn choose_pixel_format(allocator: *const std.mem.Allocator, dc: w.HDC, wanted_config: FB_Config) !c_int {
+    pub const Choose_Pixel_Format_Error = error{
+        Missing_Required_Extension,
+        OutOfMemory,
+    };
+
+    pub fn choose_pixel_format(dc: w.HDC, wanted_config: FB_Config) Choose_Pixel_Format_Error!c_int {
         var native_count = w.DescribePixelFormat(dc, 1, @sizeOf(w.PIXELFORMATDESCRIPTOR), null);
 
         var attribs = std.mem.zeroes([40]c_int);
         var values: [attribs.len]c_int = undefined;
         var attrib_count: c_uint = 0;
 
-        std.debug.assert(wgl.ARB_pixel_format);
+        if (!wgl.ARB_pixel_format) return error.Missing_Required_Extension;
+        if (!wgl.EXT_swap_control) return error.Missing_Required_Extension;
 
         aa(&attribs, &attrib_count, SUPPORT_OPENGL_ARB);
         aa(&attribs, &attrib_count, DRAW_TO_WINDOW_ARB);
@@ -217,7 +225,7 @@ pub const wgl = struct {
 
         var usable_count: usize = 0;
 
-        var configs: ArrayList(FB_Config) = try .initCapacity(allocator.*, usable_count);
+        var configs = try ArrayList(FB_Config).initCapacity(allocators.gpa, usable_count);
         defer configs.deinit();
 
         std.debug.assert(wgl.ARB_multisample);
