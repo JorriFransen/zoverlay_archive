@@ -1,0 +1,131 @@
+
+- name: Setup forgejo runner
+  hosts: forgejo_runner
+  vars:
+    runner_dir: "/home/runner"
+    runner: "forgejo_runner"
+    runner_install: "/usr/local/bin/{{ runner }}"
+
+    reg_instance: "https://codeberg.org"
+    reg_name: "pve1-bare-metal"
+    reg_labels: "host,bare-metal"
+    reg_token: "Deax7kmMzR6qwrYUYBHlvxonAMDEKWj0sOMGm3uh"
+    
+    zigup_url: "https://github.com/marler8997/zigup/releases/download/v2024_05_05/zigup-x86_64-linux.tar.gz"
+    zigup_args: "--install-dir /opt/zig --path-link /usr/local/bin/zig"
+
+
+  tasks:
+    - name: Install deps
+      apk:
+        name: docker git nodejs wine
+        update_cache: true
+
+      
+    - name: Runner tasks
+      tags: runner
+      block:
+
+      - name: Install runner install deps
+        apk:
+          name: jq gpg gpg-agent
+
+      - name: Fetch runner release info
+        uri:
+          url: "https://code.forgejo.org/api/v1/repos/forgejo/runner/releases/latest"
+          method: GET
+          return_content: yes
+        register: release_result
+
+      - name: Parse runner release info
+        shell: echo {{ release_result.json.name|quote }} | cut -c 2-
+        register: forgejo_runner_version
+
+      - name: Cleanup existing runner
+        shell: rm -rf "{{ runner_dir }}" && rm -rf "{{ runner_install }}"
+
+      - name: Download runner
+        get_url:
+          url: "https://code.forgejo.org/forgejo/runner/releases/download/v{{ forgejo_runner_version.stdout }}/forgejo-runner-{{ forgejo_runner_version.stdout }}-linux-amd64"
+          dest: "./{{ runner }}"
+          mode: '0755'
+
+      - name: Download runner signature
+        get_url:
+          url: "https://code.forgejo.org/forgejo/runner/releases/download/v{{ forgejo_runner_version.stdout }}/forgejo-runner-{{ forgejo_runner_version.stdout }}-linux-amd64.asc"
+          dest: "./{{ runner }}.asc"
+
+      - name: Download runner public key
+        command: "gpg --keyserver keys.openpgp.org --recv EB114F5E6C0DC2BCDD183550A4B61A2DC5923710"
+
+      - name: Verify runner signature
+        command: "gpg --verify {{ runner }}.asc {{ runner }}"
+
+      - name: Install runner binary
+        shell: "cp {{ runner }} {{ runner_install }} && chmod +x {{ runner_install }}"
+
+      - name: Cleanup runner
+        shell: "rm {{ runner }}.asc {{ runner }}" 
+
+      - name: Setup runner user
+        ansible.builtin.user:
+          name: runner
+          groups: runner,docker
+          append: yes
+
+      - name: Register runner
+        become: yes
+        become_user: runner
+        shell: "{{ runner }} register --no-interactive --instance {{ reg_instance }} --name {{ reg_name }} --labels {{ reg_labels }} --token {{ reg_token }}"
+        args:
+          chdir: "{{ runner_dir }}"
+
+
+      - name: Create runner service file
+        copy:
+          mode: '0755'
+          owner: root
+          group: root
+          dest: /etc/init.d/forgejo_runner
+          content: |
+            #!/sbin/openrc-run
+            name='Forgejo runner'
+            directory={{ runner_dir }}
+            pidfile=/run/$SVCNAME.pid
+            command_user=runner
+            command={{ runner }}
+            command_args='daemon'
+            command_background=true
+
+
+      - name: Enable runner service
+        shell: "openrc default && rc-update add {{ runner }} default"
+
+      - name: Enable docker service
+        shell: "openrc default && rc-update add docker default"
+
+      - name: Start docker service
+        command: service docker start
+
+      - name: Start runner service
+        command: service forgejo_runner start
+      - name: Enable runner service
+        shell: "openrc default && rc-update add {{ runner }} default"
+
+      - name: Cleanup runner deps
+        apk:
+          name: jq gpg gpg-agent
+          state: absent
+
+    - name: Zig tasks
+      tags: zig
+      block:
+        
+        - name: Install Zigup
+          tags: zigup
+          shell: wget -O - {{ zigup_url }} | tar xz
+
+        - name: Install Zig
+          shell: ./zigup {{ zigup_args }} master && ./zigup {{ zigup_args }} clean
+
+

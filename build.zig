@@ -100,16 +100,16 @@ pub fn build(b: *std.Build) void {
     } };
     const exe_install_artifact = b.addInstallArtifact(exe, .{ .dest_dir = .{ .override = install_dir } });
 
-    var final_step = &exe_install_artifact.step;
-
     if (optimize != .Debug) {
-        const inno_setup_run = b.addSystemCommand(&.{"iscc"});
-        inno_setup_run.addArg("/Q");
-        inno_setup_run.addFileArg(b.path("installer.iss"));
+        const inno_setup_run_cmd = b.addSystemCommand(&.{"iscc"});
+        inno_setup_run_cmd.addArg("/Q");
+        inno_setup_run_cmd.addFileArg(b.path("installer.iss"));
 
-        inno_setup_run.step.dependOn(&exe_install_artifact.step);
-        final_step = &inno_setup_run.step;
+        inno_setup_run_cmd.step.dependOn(&exe_install_artifact.step);
+
+        var installer_step = b.step("installer", "Build installer");
+        installer_step.dependOn(&inno_setup_run_cmd.step);
     }
 
-    b.getInstallStep().dependOn(final_step);
+    b.getInstallStep().dependOn(&exe_install_artifact.step);
 }

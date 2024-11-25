@@ -1,14 +1,21 @@
 on: [push]
 jobs:
   build:
-    runs-on: docker
-    container:
-      image: codeberg.org/jorrifransen/zoverlay-builder:latest
-      forcePull: true
+    runs-on: bare-metal
 
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          cd ${{ github.workspace }}
-          zig build --verbose
+      - run: zig build --verbose
       - run: zig build test -fwine --verbose
+      - name: Release build
+        run: zig build --release=safe --verbose
+
+      - name: Inno installer build
+        run: docker run --rm -i -v $PWD:/work amake/innosetup installer.iss
+     
+      - uses: actions/upload-artifact@v3
+        with:
+          name: build-artifacts
+          path: zig-out/
+
+
