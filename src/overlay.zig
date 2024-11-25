@@ -10,7 +10,7 @@ const builtin = @import("builtin");
 
 pub const irsdk = @import("irsdk.zig");
 
-pub const renderer = @import("renderer.zig");
+pub const renderer = @import("renderer/renderer.zig");
 pub const Color = renderer.Color;
 pub const Vector2i = renderer.Vector2i;
 pub const Rect = renderer.Rect;
@@ -66,6 +66,8 @@ pub const Input_State = struct {
     lbutton_down: bool = true,
     lbutton_pressed: bool = false,
     lbutton_released: bool = false,
+
+    debug_pause_graph: bool = false,
 
     /// Should be called after the overlay had a chance to handle presses/releases
     pub fn reset(this: *Input_State) void {
@@ -375,7 +377,7 @@ const target_sample_rate = 1.0 / 60.0;
 var sin_elapsed_time: f64 = 0;
 var sample_delta: f64 = 0;
 
-fn update_graph(_: *const Widget, dt: f64, _: *const Input_State) void {
+fn update_graph(_: *const Widget, dt: f64, input: *const Input_State) void {
     if (!edit_mode) {
         sample_delta += dt;
 
@@ -391,6 +393,7 @@ fn update_graph(_: *const Widget, dt: f64, _: *const Input_State) void {
 
                 irsdk.update();
             } else if (comptime builtin.mode == .Debug) {
+                if (input.debug_pause_graph) break;
                 sin_elapsed_time += target_sample_rate;
                 if (sin_elapsed_time >= std.math.tau) sin_elapsed_time -= std.math.tau;
 
@@ -451,12 +454,12 @@ fn draw_graph(widget: *const Widget) void {
             sample_idx += 1;
         }
 
-        renderer.im_lines_strip(&graph_points, .{ .color = color });
+        renderer.im_lines_strip(&graph_points, .{ .color = color, .width = 2, .flags = .{ .smooth = true } });
     }
 }
 
-var dt_buf: [128]u8 = undefined;
-var fps_buf: [128]u8 = undefined;
+var dt_buf: [64]u8 = undefined;
+var fps_buf: [64]u8 = undefined;
 
 var dt_str: []const u8 = "";
 var fps_str: []const u8 = "";
@@ -465,15 +468,10 @@ fn draw_widget_2(w: *const Widget) void {
     if (acc >= 0.05) {
         acc = 0;
 
-        if (std.fmt.bufPrint(&dt_buf, "dt:  {d:.4}", .{last_dt})) |str| {
-            dt_str = str;
-        } else |_| unreachable;
-
         const fps = 1 / last_dt;
 
-        if (std.fmt.bufPrint(&fps_buf, "fps: {d:.2}", .{fps})) |str| {
-            fps_str = str;
-        } else |_| unreachable;
+        dt_str = std.fmt.bufPrint(&dt_buf, "dt:  {d:.4}", .{last_dt}) catch unreachable;
+        fps_str = std.fmt.bufPrint(&fps_buf, "fps: {d:.2}", .{fps}) catch unreachable;
     }
 
     renderer.im_rect(w.rect, box_color);

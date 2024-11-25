@@ -4,14 +4,14 @@ const dlog = std.log.debug;
 const elog = std.log.err;
 const ilog = std.log.info;
 
-const win = @import("windows/windows.zig");
+const win = @import("../windows/windows.zig");
 
-const gll = @import("glloader.zig");
+const gll = @import("../glloader.zig");
 const gl = gll.gl;
 
-const stbi = @import("stb.zig").image;
+const stbi = @import("../stb.zig").image;
 
-const m = @import("math.zig");
+const m = @import("../math.zig");
 pub const Vector2i = m.Vector2(gl.GLint);
 pub const Vector2f = m.Vector2(gl.GLfloat);
 pub const Rect = m.Rect(gl.GLint);
@@ -168,13 +168,22 @@ pub const Font = struct {
     }
 };
 
+pub const Render_Flags = packed struct {
+    aa: bool = false,
+    smooth: bool = false,
+
+    pub inline fn apply(this: @This()) void {
+        if (this.aa) gl.enable(gl.MULTISAMPLE) else gl.disable(gl.MULTISAMPLE);
+        if (this.smooth) gl.enable(gl.LINE_SMOOTH) else gl.disable(gl.LINE_SMOOTH);
+    }
+};
+
 pub fn init() void {
     gl.clearColor(0, 0, 0, 0.0);
 
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    gl.enable(gl.MULTISAMPLE);
     gl.enable(gl.TEXTURE_2D);
 
     gl.enable(gl.CULL_FACE);
@@ -189,6 +198,9 @@ pub fn begin(hwnd: win.HWND) void {
 
     gl.loadIdentity();
     gl.bindTexture(gl.TEXTURE_2D, 0);
+
+    gl.disable(gl.MULTISAMPLE);
+    gl.disable(gl.LINE_SMOOTH);
 }
 
 pub fn end(hwnd: win.HWND) void {
@@ -214,6 +226,8 @@ pub const Triangle_Params = struct {
 };
 
 pub fn im_triangle(p1: Vector2i, p2: Vector2i, p3: Vector2i, params: Triangle_Params) void {
+    Render_Flags.apply(.{});
+
     gl.begin(gl.TRIANGLES);
     {
         im_color(&params.color);
@@ -231,6 +245,8 @@ pub fn im_rect(r: Rect, c: Color) void {
     const p2 = Vector2i{ .x = r.left, .y = r.bottom };
     const p3 = Vector2i{ .x = r.right, .y = r.bottom };
     const p4 = Vector2i{ .x = r.right, .y = r.top };
+
+    Render_Flags.apply(.{});
 
     gl.begin(gl.TRIANGLES);
     {
@@ -258,6 +274,8 @@ pub fn im_texture(r: Rect, t: *const Texture, params: Texture_Params) void {
     const p3 = Vector2i{ .x = r.right, .y = r.bottom };
     const p4 = Vector2i{ .x = r.right, .y = r.top };
 
+    Render_Flags.apply(.{});
+
     t.bind();
     defer t.unbind();
 
@@ -284,10 +302,13 @@ pub fn im_texture(r: Rect, t: *const Texture, params: Texture_Params) void {
 
 pub const String_Params = struct {
     color: Color = Color.WHITE,
+    flags: Render_Flags = .{},
 };
 
 pub fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_Params) void {
     if (str.len <= 0) return;
+
+    params.flags.apply();
 
     im_color(&params.color);
 
@@ -347,10 +368,13 @@ pub fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_
 pub const Line_Params = struct {
     color: Color = Color.WHITE,
     width: i32 = 2,
+    flags: Render_Flags = .{},
 };
 
 pub fn im_lines(points: []const Vector2i, params: Line_Params) void {
     assert(points.len % 2 == 0);
+
+    params.flags.apply();
 
     gl.lineWidth(@floatFromInt(params.width));
     gl.begin(gl.LINES);
@@ -365,6 +389,8 @@ pub fn im_lines(points: []const Vector2i, params: Line_Params) void {
 }
 
 pub fn im_lines_strip(points: []Vector2i, params: Line_Params) void {
+    params.flags.apply();
+
     gl.lineWidth(@floatFromInt(params.width));
     gl.begin(gl.LINE_STRIP);
     {

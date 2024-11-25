@@ -17,12 +17,24 @@ const wgl = gll.wgl;
 
 const win = @import("windows/windows.zig");
 const WM_APP_NOTIFYCALLBACK = win.WM_APP + 1;
-const WM_HOTKEY_TOGGLE_EDIT = 1;
-const WM_HOTKEY_QUIT = 2;
 
 const allocators = @import("allocators.zig");
 const frame_allocator = allocators.frame_allocator;
 const gpa = allocators.gpa;
+
+const Hotkey_Action = enum(c_int) {
+    Toggle_Edit,
+    Quit,
+    Pause_Graph,
+
+    pub fn as_int(this: @This()) c_int {
+        return @intFromEnum(this);
+    }
+
+    pub fn from_int(v: anytype) @This() {
+        return @enumFromInt(v);
+    }
+};
 
 var window_width: c_int = undefined;
 var window_height: c_int = undefined;
@@ -239,9 +251,12 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
 
     if (wgl.swapIntervalEXT(1) == win.FALSE) return error.Swap_Interval_Error;
 
-    var hotkey_res = win.RegisterHotKey(window_handle, WM_HOTKEY_TOGGLE_EDIT, win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F7);
+    var hotkey_res = win.RegisterHotKey(window_handle, Hotkey_Action.Toggle_Edit.as_int(), win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F7);
     assert(hotkey_res != 0);
-    hotkey_res = win.RegisterHotKey(window_handle, WM_HOTKEY_QUIT, win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F8);
+    hotkey_res = win.RegisterHotKey(window_handle, Hotkey_Action.Quit.as_int(), win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F8);
+    assert(hotkey_res != 0);
+
+    hotkey_res = win.RegisterHotKey(window_handle, Hotkey_Action.Pause_Graph.as_int(), win.MOD_NOREPEAT, win.VK_F11);
     assert(hotkey_res != 0);
 
     renderer.init();
@@ -288,12 +303,6 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
         renderer.begin(window_handle);
         overlay.draw();
         renderer.end(window_handle);
-
-        const target_dt = 1.0 / 60.0;
-        if (dt < target_dt) {
-            // const milis: u32 = @intFromFloat((target_dt - dt) * 1000.0);
-            // win.Sleep(milis);
-        }
     }
 
     overlay.deinit();
@@ -361,10 +370,11 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
         },
 
         win.WM_HOTKEY => {
-            switch (wParam) {
-                WM_HOTKEY_TOGGLE_EDIT => overlay.toggle_edit_mode(),
-                WM_HOTKEY_QUIT => win.PostQuitMessage(0),
-                else => {},
+            const action = Hotkey_Action.from_int(wParam);
+            switch (action) {
+                .Toggle_Edit => overlay.toggle_edit_mode(),
+                .Quit => win.PostQuitMessage(0),
+                .Pause_Graph => input_state.debug_pause_graph = !input_state.debug_pause_graph,
             }
             return 0;
         },
