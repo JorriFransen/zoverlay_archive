@@ -1,3 +1,7 @@
+const font = @import("font.zig");
+pub const Font = font.Font;
+pub const Font_Load_Error = font.Font_Load_Error;
+
 const std = @import("std");
 const assert = std.debug.assert;
 const dlog = std.log.debug;
@@ -15,6 +19,8 @@ const m = @import("../math.zig");
 pub const Vector2i = m.Vector2(gl.GLint);
 pub const Vector2f = m.Vector2(gl.GLfloat);
 pub const Rect = m.Rect(gl.GLint);
+
+const util = @import("../util.zig");
 
 var dc: win.HDC = undefined;
 
@@ -38,10 +44,9 @@ pub const Color = struct {
     pub const YELLOW = Color{ .r = 1, .g = 1, .b = 0 };
 };
 
-pub const Resource_Load_Error = error{
+pub const Resource_Load_Error = Font_Load_Error || error{
+    File_Doesnt_Exist,
     Texture_Data_Load_Error,
-    Font_Bitmap_Not_Square,
-    Font_Cell_Size_To_Large,
 };
 
 pub const Texture_Data = struct {
@@ -51,11 +56,18 @@ pub const Texture_Data = struct {
     data: [*]const u8,
 
     pub fn load(path: []const u8) Resource_Load_Error!Texture_Data {
+        const abs_path = util.stack_fullpathZ(path);
+
+        std.fs.accessAbsolute(abs_path, .{}) catch {
+            elog("Invalid texture path: {s}", .{path});
+            return error.File_Doesnt_Exist;
+        };
+
         var w: c_int = undefined;
         var h: c_int = undefined;
         var c: c_int = undefined;
 
-        if (stbi.load(@ptrCast(path), &w, &h, &c, 0)) |image| {
+        if (stbi.load(@ptrCast(abs_path), &w, &h, &c, 0)) |image| {
             ilog("Loaded texture: {s}", .{path});
 
             return .{
@@ -65,7 +77,7 @@ pub const Texture_Data = struct {
                 .data = image,
             };
         } else {
-            elog("Failed to load texture: {s}", .{path});
+            elog("Failed to load texture: {s}", .{abs_path});
             return error.Texture_Data_Load_Error;
         }
     }
@@ -139,32 +151,6 @@ pub const Texture = struct {
     }
     pub fn unbind(_: *const Texture) void {
         gl.bindTexture(gl.TEXTURE_2D, 0);
-    }
-};
-
-pub const Font = struct {
-    // TODO: Vector
-    cell_width: u32,
-    cell_height: u32,
-
-    texture: Texture,
-
-    pub fn load_bitmap_path(path: []const u8, width: u32, height: u32) Resource_Load_Error!Font {
-        const texture = try Texture.load_path(path);
-
-        if (texture.width != texture.height) {
-            return Resource_Load_Error.Font_Bitmap_Not_Square;
-        }
-
-        if (width > texture.width or height > texture.height) {
-            return Resource_Load_Error.Font_Cell_Size_To_Large;
-        }
-
-        return .{
-            .cell_width = width,
-            .cell_height = height,
-            .texture = texture,
-        };
     }
 };
 
@@ -317,11 +303,11 @@ pub fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_
 
     var cpos = pos;
 
-    const x_max = f.texture.width / f.cell_width;
+    const x_max = f.texture.width / f.size.x;
     const f_tw: f32 = @floatFromInt(f.texture.width);
     const f_th: f32 = @floatFromInt(f.texture.height);
-    const uv_w = @as(f32, @floatFromInt(f.cell_width)) / f_tw;
-    const uv_h = @as(f32, @floatFromInt(f.cell_height)) / f_th;
+    const uv_w = @as(f32, @floatFromInt(f.size.x)) / f_tw;
+    const uv_h = @as(f32, @floatFromInt(f.size.y)) / f_th;
 
     gl.begin(gl.TRIANGLES);
     {
@@ -331,18 +317,18 @@ pub fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_
             const c = if (cc == ' ') '_' else if (cc == '_') ' ' else cc;
             const i = c - 32;
 
-            const uv_x = @as(f32, @floatFromInt((i % x_max) * f.cell_width)) / f_tw;
-            const uv_y = @as(f32, @floatFromInt((i / x_max) * f.cell_height)) / f_th;
+            const uv_x = @as(f32, @floatFromInt((i % x_max) * f.size.x)) / f_tw;
+            const uv_y = @as(f32, @floatFromInt((i / x_max) * f.size.y)) / f_th;
 
             const uv1 = Vector2f{ .x = uv_x, .y = uv_y };
             const uv2 = Vector2f{ .x = uv_x, .y = uv_y + uv_h };
             const uv3 = Vector2f{ .x = uv_x + uv_w, .y = uv_y + uv_h };
             const uv4 = Vector2f{ .x = uv_x + uv_w, .y = uv_y };
 
-            const p1 = cpos.add(.{ .y = @intCast(f.cell_height) });
+            const p1 = cpos.add(.{ .y = @intCast(f.size.y) });
             const p2 = cpos;
-            const p3 = cpos.add(.{ .x = @intCast(f.cell_width) });
-            const p4 = p3.add(.{ .y = @intCast(f.cell_height) });
+            const p3 = cpos.add(.{ .x = @intCast(f.size.x) });
+            const p4 = p3.add(.{ .y = @intCast(f.size.y) });
 
             // TODO: Use im_texture_uv
             im_uv(uv1.x, uv1.y);
@@ -359,7 +345,7 @@ pub fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_
             im_uv(uv3.x, uv3.y);
             im_vertex(&p3);
 
-            cpos.x += @intCast(f.cell_width);
+            cpos.x += @intCast(f.size.x);
         }
     }
     gl.end();

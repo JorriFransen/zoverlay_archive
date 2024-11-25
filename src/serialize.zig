@@ -25,17 +25,7 @@ pub const Serializer_Init_Error = error{
 };
 
 pub fn init() Serializer_Init_Error!void {
-    var buf: [win.MAX_PATH * 2]u8 = undefined;
-    var cwd = std.process.getCwd(&buf) catch unreachable;
-    assert(cwd.len < buf.len);
-    buf[cwd.len] = '\\';
-    cwd = buf[0 .. cwd.len + 1];
-    dlog("cwd: {s}", .{cwd});
-
-    assert(buf.len - cwd.len >= PRIVATE_PROFILE_FILE_NAME.len);
-    @memcpy(buf[cwd.len .. cwd.len + PRIVATE_PROFILE_FILE_NAME.len], PRIVATE_PROFILE_FILE_NAME);
-    const local_ini_path = buf[0 .. cwd.len + PRIVATE_PROFILE_FILE_NAME.len];
-    dlog("local ini path: {s}", .{local_ini_path});
+    const local_ini_path = util.stack_fullpath(PRIVATE_PROFILE_FILE_NAME);
 
     if (std.fs.accessAbsolute(local_ini_path, .{})) {
         _ = try std.unicode.utf8ToUtf16Le(&ppfn_buf, local_ini_path);
@@ -46,14 +36,12 @@ pub fn init() Serializer_Init_Error!void {
         dlog("Local ini file not found, err: {}", .{err});
     }
 
-    var appdata_dir = std.fs.getAppDataDir(allocators.gpa, "zoverlay") catch |err| switch (err) {
+    const appdata_dir = std.fs.getAppDataDir(allocators.gpa, "zoverlay") catch |err| switch (err) {
         error.AppDataDirUnavailable => return error.AppDataDirUnavailable,
         error.OutOfMemory => @panic("String buffer to small"),
     };
-    const appdata_dir_len = appdata_dir.len;
-    @memcpy(buf[0..appdata_dir_len], appdata_dir);
-    allocators.gpa.free(appdata_dir);
-    appdata_dir = buf[0..appdata_dir_len];
+
+    defer allocators.gpa.free(appdata_dir);
 
     _ = std.fs.openDirAbsolute(appdata_dir, .{}) catch |err| switch (err) {
         error.FileNotFound => {
@@ -79,20 +67,17 @@ pub fn init() Serializer_Init_Error!void {
         },
     };
 
-    assert(appdata_dir.len < buf.len);
-    buf[appdata_dir.len] = '\\';
-    appdata_dir = buf[0 .. appdata_dir.len + 1];
     dlog("appdata_dir: {s}", .{appdata_dir});
-
-    assert(buf.len - appdata_dir.len >= PRIVATE_PROFILE_FILE_NAME.len);
-    @memcpy(buf[appdata_dir.len .. appdata_dir.len + PRIVATE_PROFILE_FILE_NAME.len], PRIVATE_PROFILE_FILE_NAME);
-    const appdata_ini_path = buf[0 .. appdata_dir.len + PRIVATE_PROFILE_FILE_NAME.len];
+    const appdata_ini_path = util.stack_bufprint(win.MAX_PATH * 2, "{s}\\{s}", .{ appdata_dir, PRIVATE_PROFILE_FILE_NAME });
     dlog("Appdata ini path: {s}", .{appdata_ini_path});
 
-    _ = try std.unicode.utf8ToUtf16Le(&ppfn_buf, appdata_ini_path);
-
-    ppfn = @ptrCast(&ppfn_buf);
-    ppfn_valid = true;
+    if (std.fs.accessAbsolute(appdata_ini_path, .{})) {
+        _ = try std.unicode.utf8ToUtf16Le(&ppfn_buf, appdata_ini_path);
+        ppfn = @ptrCast(&ppfn_buf);
+        ppfn_valid = true;
+    } else |err| {
+        dlog("Appdata ini file not found, err: {}", .{err});
+    }
 }
 
 pub fn read_rect(section_name: []const u16, key_name: []const u16, default: *const Rect) Rect {
