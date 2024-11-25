@@ -11,14 +11,17 @@ const ilog = std.log.info;
 const win = @import("../windows/windows.zig");
 
 const gll = @import("../glloader.zig");
-const gl = gll.gl;
+pub const gl = gll.gl;
+pub const int = gl.GLint;
+pub const uint = gl.GLuint;
+pub const float = gl.GLfloat;
 
 const stbi = @import("../stb.zig").image;
 
 const m = @import("../math.zig");
-pub const Vector2i = m.Vector2(gl.GLint);
-pub const Vector2f = m.Vector2(gl.GLfloat);
-pub const Rect = m.Rect(gl.GLint);
+pub const Vector2i = m.Vector2(int);
+pub const Vector2f = m.Vector2(float);
+pub const Rect = m.Rect(int);
 
 const util = @import("../util.zig");
 
@@ -89,10 +92,10 @@ pub const Texture_Data = struct {
 
 pub const Texture = struct {
     // TODO: Vector
-    width: u32,
-    height: u32,
+    width: uint,
+    height: uint,
 
-    handle: gl.GLuint,
+    handle: uint,
 
     pub fn load(data: *const Texture_Data) Texture {
         var handle: gl.GLuint = undefined;
@@ -194,16 +197,20 @@ pub fn end(hwnd: win.HWND) void {
     _ = win.ReleaseDC(hwnd, dc);
 }
 
-inline fn im_color(c: *const Color) void {
+pub inline fn im_color(c: *const Color) void {
     gl.color4fv(@ptrCast(c));
 }
 
-inline fn im_vertex(v: *const Vector2i) void {
+pub inline fn im_vertexi(v: *const Vector2i) void {
     gl.vertex2iv(@ptrCast(v));
 }
 
+pub inline fn im_vertexf(v: *const Vector2f) void {
+    gl.vertex2fv(@ptrCast(v));
+}
+
 // TODO: Vector
-inline fn im_uv(s: gl.GLfloat, t: gl.GLfloat) void {
+pub inline fn im_uv(s: gl.GLfloat, t: gl.GLfloat) void {
     gl.texCoord2f(s, t);
 }
 
@@ -218,9 +225,9 @@ pub fn im_triangle(p1: Vector2i, p2: Vector2i, p3: Vector2i, params: Triangle_Pa
     {
         im_color(&params.color);
 
-        im_vertex(&p1);
-        im_vertex(&p2);
-        im_vertex(&p3);
+        im_vertexi(&p1);
+        im_vertexi(&p2);
+        im_vertexi(&p3);
     }
     gl.end();
 }
@@ -238,13 +245,13 @@ pub fn im_rect(r: Rect, c: Color) void {
     {
         im_color(&c);
 
-        im_vertex(&p1);
-        im_vertex(&p2);
-        im_vertex(&p4);
+        im_vertexi(&p1);
+        im_vertexi(&p2);
+        im_vertexi(&p4);
 
-        im_vertex(&p4);
-        im_vertex(&p2);
-        im_vertex(&p3);
+        im_vertexi(&p4);
+        im_vertexi(&p2);
+        im_vertexi(&p3);
     }
     gl.end();
 }
@@ -270,18 +277,18 @@ pub fn im_texture(r: Rect, t: *const Texture, params: Texture_Params) void {
     gl.begin(gl.TRIANGLES);
     {
         im_uv(0, 0);
-        im_vertex(&p1);
+        im_vertexi(&p1);
         im_uv(0, 1);
-        im_vertex(&p2);
+        im_vertexi(&p2);
         im_uv(1, 0);
-        im_vertex(&p4);
+        im_vertexi(&p4);
 
         im_uv(1, 0);
-        im_vertex(&p4);
+        im_vertexi(&p4);
         im_uv(0, 1);
-        im_vertex(&p2);
+        im_vertexi(&p2);
         im_uv(1, 1);
-        im_vertex(&p3);
+        im_vertexi(&p3);
     }
     gl.end();
 }
@@ -301,54 +308,7 @@ pub fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_
     f.texture.bind();
     defer f.texture.unbind();
 
-    var cpos = pos;
-
-    const x_max = f.texture.width / f.size.x;
-    const f_tw: f32 = @floatFromInt(f.texture.width);
-    const f_th: f32 = @floatFromInt(f.texture.height);
-    const uv_w = @as(f32, @floatFromInt(f.size.x)) / f_tw;
-    const uv_h = @as(f32, @floatFromInt(f.size.y)) / f_th;
-
-    gl.begin(gl.TRIANGLES);
-    {
-        for (str) |cc| {
-
-            // TODO: FIXME: ' ' and '_' are swapped in the bitmap
-            const c = if (cc == ' ') '_' else if (cc == '_') ' ' else cc;
-            const i = c - 32;
-
-            const uv_x = @as(f32, @floatFromInt((i % x_max) * f.size.x)) / f_tw;
-            const uv_y = @as(f32, @floatFromInt((i / x_max) * f.size.y)) / f_th;
-
-            const uv1 = Vector2f{ .x = uv_x, .y = uv_y };
-            const uv2 = Vector2f{ .x = uv_x, .y = uv_y + uv_h };
-            const uv3 = Vector2f{ .x = uv_x + uv_w, .y = uv_y + uv_h };
-            const uv4 = Vector2f{ .x = uv_x + uv_w, .y = uv_y };
-
-            const p1 = cpos.add(.{ .y = @intCast(f.size.y) });
-            const p2 = cpos;
-            const p3 = cpos.add(.{ .x = @intCast(f.size.x) });
-            const p4 = p3.add(.{ .y = @intCast(f.size.y) });
-
-            // TODO: Use im_texture_uv
-            im_uv(uv1.x, uv1.y);
-            im_vertex(&p1);
-            im_uv(uv2.x, uv2.y);
-            im_vertex(&p2);
-            im_uv(uv4.x, uv4.y);
-            im_vertex(&p4);
-
-            im_uv(uv4.x, uv4.y);
-            im_vertex(&p4);
-            im_uv(uv2.x, uv2.y);
-            im_vertex(&p2);
-            im_uv(uv3.x, uv3.y);
-            im_vertex(&p3);
-
-            cpos.x += @intCast(f.size.x);
-        }
-    }
-    gl.end();
+    f.draw(pos, str);
 }
 
 pub const Line_Params = struct {
@@ -367,8 +327,8 @@ pub fn im_lines(points: []const Vector2i, params: Line_Params) void {
     {
         im_color(&params.color);
         for (0..points.len / 2) |i| {
-            im_vertex(&points[i * 2]);
-            im_vertex(&points[i * 2 + 1]);
+            im_vertexi(&points[i * 2]);
+            im_vertexi(&points[i * 2 + 1]);
         }
     }
     gl.end();
@@ -383,7 +343,7 @@ pub fn im_lines_strip(points: []Vector2i, params: Line_Params) void {
         im_color(&params.color);
 
         for (points) |point| {
-            im_vertex(&point);
+            im_vertexi(&point);
         }
     }
     gl.end();

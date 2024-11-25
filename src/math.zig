@@ -2,12 +2,36 @@ const std = @import("std");
 const assert = std.debug.assert;
 
 pub fn Vector2(comptime T: type) type {
+    switch (@typeInfo(T)) {
+        else => @compileError("Expected number type"),
+        .int, .float => { // ok
+        },
+    }
+
     return packed struct {
         x: T = 0,
         y: T = 0,
 
         pub inline fn init(x: T, y: T) @This() {
             return @This(){ .x = x, .y = y };
+        }
+
+        pub inline fn to(this: *const @This(), comptime OT: type) Vector2(OT) {
+            const Tinfo = @typeInfo(T);
+            switch (@typeInfo(OT)) {
+                else => @compileError("Expected number type"),
+
+                .float => switch (Tinfo) {
+                    else => unreachable,
+                    .float => return Vector2(OT){ .x = @floatCast(this.x), .y = @floatCast(this.y) },
+                    .int => return Vector2(OT){ .x = @floatFromInt(this.x), .y = @floatFromInt(this.y) },
+                },
+                .int => switch (Tinfo) {
+                    else => unreachable,
+                    .float => return Vector2(OT){ .x = @intFromFloat(this.x), .y = @intFromFloat(this.y) },
+                    .int => return Vector2(OT){ .x = @intCast(this.x), .y = @intCast(this.y) },
+                },
+            }
         }
 
         pub inline fn add(this: *const @This(), other: @This()) @This() {

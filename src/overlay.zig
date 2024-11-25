@@ -166,7 +166,7 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
 
     current_cursor = default_cursor;
 
-    default_font = try renderer.Font.load_bitmap_path("res\\profont-72_0.png", 36, 72);
+    default_font = try renderer.Font.load_mono_bitmap_path("res\\profont-72_0.png", 72, 36);
 }
 
 pub fn deinit() void {
@@ -477,12 +477,12 @@ fn draw_widget_2(w: *const Widget) void {
     renderer.im_rect(w.rect, box_color);
 
     var p = w.rect.pos_tl();
-    p = p.sub(.{ .y = @intCast(default_font.size.y) });
-    p = p.add(.{ .x = @intCast(default_font.size.x / 2) });
+    p = p.sub(.{ .y = @intFromFloat(default_font.size) });
+    p = p.add(.{ .x = @as(@TypeOf(p.x), @intFromFloat(default_font.data.Mono_Bitmap.advance / 2)) });
 
     renderer.im_string(p, &default_font, dt_str, .{});
 
-    p = p.sub(.{ .y = @intCast(default_font.size.y) });
+    p = p.sub(.{ .y = @intFromFloat(default_font.size) });
     renderer.im_string(p, &default_font, fps_str, .{});
 }
 
