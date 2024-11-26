@@ -49,6 +49,7 @@ pub const Color = struct {
 
 pub const Resource_Load_Error = Font_Load_Error || error{
     File_Doesnt_Exist,
+    Read_Error,
     Texture_Data_Load_Error,
 };
 
@@ -92,10 +93,10 @@ pub const Texture_Data = struct {
 
 pub const Texture = struct {
     // TODO: Vector
-    width: uint,
-    height: uint,
+    width: uint = 0,
+    height: uint = 0,
 
-    handle: uint,
+    handle: uint = 0,
 
     pub fn load(data: *const Texture_Data) Texture {
         var handle: gl.GLuint = undefined;
