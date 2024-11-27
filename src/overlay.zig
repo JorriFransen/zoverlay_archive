@@ -13,7 +13,7 @@ pub const irsdk = @import("irsdk.zig");
 pub const renderer = @import("renderer/renderer.zig");
 pub const Color = renderer.Color;
 pub const Vector2i = renderer.Vector2i;
-pub const Rect = renderer.Rect;
+pub const Recti = renderer.Recti;
 
 const win = @import("windows/windows.zig");
 
@@ -53,7 +53,7 @@ var sample_buffer = Input_Sample_Buffer.init();
 
 var hwnd: win.HWND = undefined;
 var window_size: Vector2i = undefined;
-var window_rect: Rect = undefined;
+var window_rect: Recti = undefined;
 
 var default_cursor: win.HCURSOR = undefined;
 var move_cursor: win.HCURSOR = undefined;
@@ -91,7 +91,7 @@ const Widget = struct {
     const MAX_NAME_LEN = 64;
 
     name: []const u8,
-    rect: Rect,
+    rect: Recti,
 
     update_fn: ?Update_FN,
     draw_fn: ?Draw_FN,
@@ -107,7 +107,7 @@ const Widget = struct {
         return .{ .x = 50, .y = 50 };
     }
 
-    fn border_rect(this: *const Widget) Rect {
+    fn border_rect(this: *const Widget) Recti {
         const r = this.rect;
 
         return .{
@@ -144,6 +144,7 @@ var widgets = [_]Widget{
     },
 };
 
+var default_mono_font: renderer.Font = undefined;
 var default_font: renderer.Font = undefined;
 
 pub const Overlay_Init_Error = serializer.Serializer_Init_Error || renderer.Resource_Load_Error;
@@ -166,7 +167,7 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
 
     current_cursor = default_cursor;
 
-    // default_font = try renderer.Font.load_mono_bitmap_path("res\\profont-72_0.png", 72, 36);
+    default_mono_font = try renderer.Font.load_mono_bitmap_path("res\\profont-72_0.png", 72, 36);
     default_font = try renderer.Font.load_bitmap_path("res\\profont-72.fnt");
 }
 
@@ -471,8 +472,8 @@ fn draw_widget_2(w: *const Widget) void {
 
         const fps = 1 / last_dt;
 
-        dt_str = std.fmt.bufPrint(&dt_buf, "dt:  {d:.4}", .{last_dt}) catch unreachable;
-        fps_str = std.fmt.bufPrint(&fps_buf, "fps: {d:.2}", .{fps}) catch unreachable;
+        dt_str = std.fmt.bufPrint(&dt_buf, "dt:  {d:.4}~" ++ .{27}, .{last_dt}) catch unreachable;
+        fps_str = std.fmt.bufPrint(&fps_buf, "fps: {d:.2}~" ++ .{27}, .{fps}) catch unreachable;
     }
 
     renderer.im_rect(w.rect, box_color);
@@ -484,7 +485,7 @@ fn draw_widget_2(w: *const Widget) void {
     p = p.sub(.{ .y = line_height + @divTrunc(pad, 2) });
     p = p.add(.{ .x = pad });
 
-    renderer.im_string(p, &default_font, dt_str, .{});
+    renderer.im_string(p, &default_mono_font, dt_str, .{});
 
     p = p.sub(.{ .y = line_height });
     renderer.im_string(p, &default_font, fps_str, .{});

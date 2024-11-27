@@ -7,7 +7,7 @@ const W = std.unicode.utf8ToUtf16LeStringLiteral;
 const win = @import("windows/windows.zig");
 
 const overlay = @import("overlay.zig");
-const Rect = overlay.Rect;
+const Rect = overlay.Recti;
 
 const util = @import("util.zig");
 const allocators = @import("allocators.zig");

@@ -21,7 +21,8 @@ const stbi = @import("../stb.zig").image;
 const m = @import("../math.zig");
 pub const Vector2i = m.Vector2(int);
 pub const Vector2f = m.Vector2(float);
-pub const Rect = m.Rect(int);
+pub const Recti = m.Rect(int);
+pub const Rectf = m.Rect(float);
 
 const util = @import("../util.zig");
 
@@ -51,6 +52,7 @@ pub const Resource_Load_Error = Font_Load_Error || error{
     File_Doesnt_Exist,
     Read_Error,
     Texture_Data_Load_Error,
+    Resource_Arena_Out_Of_Memory,
 };
 
 pub const Texture_Data = struct {
@@ -234,7 +236,7 @@ pub fn im_triangle(p1: Vector2i, p2: Vector2i, p3: Vector2i, params: Triangle_Pa
 }
 
 // TODO: im_quad
-pub fn im_rect(r: Rect, c: Color) void {
+pub fn im_rect(r: Recti, c: Color) void {
     const p1 = Vector2i{ .x = r.left, .y = r.top };
     const p2 = Vector2i{ .x = r.left, .y = r.bottom };
     const p3 = Vector2i{ .x = r.right, .y = r.bottom };
@@ -262,7 +264,7 @@ pub const Texture_Params = struct {
 };
 
 // TODO: im_texture_uv (or store in params?)
-pub fn im_texture(r: Rect, t: *const Texture, params: Texture_Params) void {
+pub fn im_texture(r: Recti, t: *const Texture, params: Texture_Params) void {
     const p1 = Vector2i{ .x = r.left, .y = r.top };
     const p2 = Vector2i{ .x = r.left, .y = r.bottom };
     const p3 = Vector2i{ .x = r.right, .y = r.bottom };
@@ -299,7 +301,7 @@ pub const String_Params = struct {
     flags: Render_Flags = .{},
 };
 
-pub fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_Params) void {
+pub inline fn im_string(pos: Vector2i, f: *const Font, str: []const u8, params: String_Params) void {
     if (str.len <= 0) return;
 
     params.flags.apply();
