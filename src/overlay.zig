@@ -167,8 +167,8 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
 
     current_cursor = default_cursor;
 
-    default_mono_font = try renderer.Font.load_mono_bitmap_path("res\\profont-72_0.png", 72, 36);
-    default_font = try renderer.Font.load_bitmap_path("res\\profont-72.fnt");
+    default_mono_font = try renderer.Font.load_bitmap_path("res\\profont-72.fnt");
+    default_font = try renderer.Font.load_bitmap_path("res\\arial-72.fnt");
 }
 
 pub fn deinit() void {

@@ -27,7 +27,7 @@ pub const Rectf = m.Rect(float);
 const util = @import("../util.zig");
 
 const builtin = @import("builtin");
-pub const DEBUG_FONT_RENDERING = builtin.mode == .Debug and true;
+pub const DEBUG_FONT_RENDERING = builtin.mode == .Debug and false;
 
 var dc: win.HDC = undefined;
 
