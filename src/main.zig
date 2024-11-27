@@ -249,7 +249,7 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     gl.getIntegerv(gl.SAMPLE_BUFFERS, &sample_count);
     dlog("GL_SAMPLE_BUFFERS: {}", .{sample_count});
 
-    if (wgl.swapIntervalEXT(1) == win.FALSE) return error.Swap_Interval_Error;
+    if (wgl.swapIntervalEXT(-1) == win.FALSE) return error.Swap_Interval_Error;
 
     var hotkey_res = win.RegisterHotKey(window_handle, Hotkey_Action.Toggle_Edit.as_int(), win.MOD_CONTROL | win.MOD_NOREPEAT, win.VK_F7);
     assert(hotkey_res != 0);

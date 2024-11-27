@@ -66,3 +66,7 @@ pub inline fn stack_bufprintZ(comptime buf_size: usize, comptime fmt: []const u8
     var buf: [buf_size]u8 = undefined;
     return std.fmt.bufPrintZ(&buf, fmt, args) catch @panic("Buffer too small!");
 }
+
+pub inline fn streq(a: []const u8, b: []const u8) bool {
+    return std.mem.eql(u8, a, b);
+}
