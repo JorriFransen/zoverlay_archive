@@ -13,6 +13,7 @@ const streq = util.streq;
 const allocators = @import("../allocators.zig");
 
 const renderer = @import("renderer.zig");
+const Color = renderer.Color;
 const Texture = renderer.Texture;
 const Resource_Load_Error = renderer.Resource_Load_Error;
 const gl = renderer.gl;
@@ -224,6 +225,27 @@ pub const Font = struct {
                         renderer.im_vertexf(&p3);
 
                         cpos.x += glyph.advance;
+
+                        if (comptime renderer.DEBUG_FONT_RENDERING) {
+                            gl.end();
+                            defer gl.begin(gl.TRIANGLES);
+
+                            this.texture.unbind();
+                            defer this.texture.bind();
+
+                            var color: Color = undefined;
+                            gl.getFloatv(gl.CURRENT_COLOR, @ptrCast(&color));
+                            defer renderer.im_color(&color);
+
+                            renderer.im_lines_strip(&.{ p1.to(int), p2.to(int), p3.to(int), p4.to(int), p1.to(int) }, .{
+                                .color = Color.RED,
+                                .width = 1,
+                            });
+
+                            const base1 = p1.to(int).sub(.{ .y = @intCast(data.base) });
+                            const base2 = base1.add(.{ .x = @intFromFloat(glyph.advance) });
+                            renderer.im_lines(&.{ base1, base2 }, .{ .color = Color.GREEN, .width = 1 });
+                        }
                     }
                 }
                 gl.end();

@@ -26,6 +26,9 @@ pub const Rectf = m.Rect(float);
 
 const util = @import("../util.zig");
 
+const builtin = @import("builtin");
+pub const DEBUG_FONT_RENDERING = builtin.mode == .Debug and true;
+
 var dc: win.HDC = undefined;
 
 pub const Color = struct {
@@ -337,7 +340,7 @@ pub fn im_lines(points: []const Vector2i, params: Line_Params) void {
     gl.end();
 }
 
-pub fn im_lines_strip(points: []Vector2i, params: Line_Params) void {
+pub fn im_lines_strip(points: []const Vector2i, params: Line_Params) void {
     params.flags.apply();
 
     gl.lineWidth(@floatFromInt(params.width));

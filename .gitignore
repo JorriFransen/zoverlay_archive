@@ -12,3 +12,4 @@ docgen_tmp/
 # ---> misc
 .vs
 zoverlay.sln
+zoverlay.rdbg
