@@ -45,8 +45,7 @@ pub fn build(b: *std.Build) void {
     const windows_include_path = b.path("src/windows/");
     exe.addIncludePath(windows_include_path);
 
-    exe.addIncludePath(b.path("src/stb"));
-    exe.addCSourceFile(.{ .file = b.path("src/stb/stb.c") });
+    add_stb(b, exe);
 
     exe.addWin32ResourceFile(.{
         .file = b.path("src/windows/zoverlay.rc"),
@@ -83,8 +82,8 @@ pub fn build(b: *std.Build) void {
         .link_libc = true,
     });
 
-    exe_unit_tests.addIncludePath(b.path("src/windows/"));
-    exe_unit_tests.addCSourceFile(.{ .file = b.path("src/stb_image.c") });
+    exe_unit_tests.addIncludePath(windows_include_path);
+    add_stb(b, exe_unit_tests);
 
     const run_exe_unit_tests = b.addRunArtifact(exe_unit_tests);
 
@@ -112,4 +111,9 @@ pub fn build(b: *std.Build) void {
     }
 
     b.getInstallStep().dependOn(&exe_install_artifact.step);
+}
+
+fn add_stb(b: *std.Build, step: *std.Build.Step.Compile) void {
+    step.addIncludePath(b.path("src/stb"));
+    step.addCSourceFile(.{ .file = b.path("src/stb/stb.c") });
 }
