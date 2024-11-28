@@ -170,7 +170,8 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
 
     default_mono_font = try renderer.Font.load_bitmap_path("res\\profont-72.fnt");
     default_font = try renderer.Font.load_bitmap_path("res\\arial-72.fnt");
-    ttf_font = try renderer.Font.load_truetype_path("res\\profont.ttf", 72);
+    // ttf_font = try renderer.Font.load_truetype_path("res\\profont.ttf", 72);
+    ttf_font = try renderer.Font.load_truetype_path("res\\ProFontWindows.ttf", 72);
 }
 
 pub fn deinit() void {
@@ -474,7 +475,7 @@ fn draw_widget_2(w: *const Widget) void {
 
         const fps = 1 / last_dt;
 
-        dt_str = std.fmt.bufPrint(&dt_buf, "dt:  {d:.4}~" ++ .{27}, .{last_dt}) catch unreachable;
+        dt_str = std.fmt.bufPrint(&dt_buf, "fpdt:  {d:.4}~" ++ .{27}, .{last_dt}) catch unreachable;
         fps_str = std.fmt.bufPrint(&fps_buf, "fps: {d:.2}~" ++ .{27}, .{fps}) catch unreachable;
     }
 
@@ -490,7 +491,12 @@ fn draw_widget_2(w: *const Widget) void {
     renderer.im_string(p, &default_mono_font, dt_str, .{});
 
     p = p.sub(.{ .y = line_height });
-    renderer.im_string(p, &default_font, fps_str, .{});
+    renderer.im_string(p, &ttf_font, dt_str, .{});
+    // renderer.im_string(p, &ttf_font, dt_str, .{});
+
+    // const trect = Recti{ .left = 500, .bottom = 500, .right = @intCast(500 + ttf_font.texture.width), .top = @intCast(500 + ttf_font.texture.height) };
+    // renderer.im_rect(trect, Color.BLACK);
+    // renderer.im_texture(trect, &ttf_font.texture, .{});
 }
 
 pub fn Sample(comptime T: type) type {

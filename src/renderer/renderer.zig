@@ -27,7 +27,7 @@ pub const Rectf = m.Rect(float);
 const util = @import("../util.zig");
 
 const builtin = @import("builtin");
-pub const DEBUG_FONT_RENDERING = builtin.mode == .Debug and false;
+pub const DEBUG_FONT_RENDERING = builtin.mode == .Debug and true;
 
 var dc: win.HDC = undefined;
 
@@ -61,10 +61,10 @@ pub const Resource_Load_Error = Font_Load_Error || error{
 pub const Texture_Data = struct {
     width: u32,
     height: u32,
-    channels: i32,
+    channels: u32,
     data: [*]const u8,
 
-    pub fn load(path: []const u8) Resource_Load_Error!Texture_Data {
+    pub fn load_path(path: []const u8) Resource_Load_Error!Texture_Data {
         const abs_path = util.stack_fullpathZ(path);
 
         std.fs.accessAbsolute(abs_path, .{}) catch {
@@ -89,6 +89,17 @@ pub const Texture_Data = struct {
             elog("Failed to load texture: {s}", .{abs_path});
             return error.Texture_Data_Load_Error;
         }
+    }
+
+    pub fn from_slice(width: u32, height: u32, channels: u32, data: []const u8) Texture_Data {
+        assert(width * height * channels == data.len);
+
+        return .{
+            .width = width,
+            .height = height,
+            .channels = channels,
+            .data = data.ptr,
+        };
     }
 
     pub fn free(this: *const Texture_Data) void {
@@ -149,7 +160,7 @@ pub const Texture = struct {
     }
 
     pub fn load_path(path: []const u8) Resource_Load_Error!Texture {
-        const data = try Texture_Data.load(path);
+        const data = try Texture_Data.load_path(path);
         defer data.free();
         return Texture.load(&data);
     }

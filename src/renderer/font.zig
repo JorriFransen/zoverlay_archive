@@ -16,16 +16,19 @@ const allocators = @import("../allocators.zig");
 const renderer = @import("renderer.zig");
 const Color = renderer.Color;
 const Texture = renderer.Texture;
+const Texture_Data = renderer.Texture_Data;
 const Resource_Load_Error = renderer.Resource_Load_Error;
 const gl = renderer.gl;
 const Vector2i = renderer.Vector2i;
 const Vector2f = renderer.Vector2f;
 const Rectf = renderer.Rectf;
+const Recti = renderer.Recti;
 const int = renderer.int;
 const uint = renderer.uint;
 const float = renderer.float;
 
 const stbtt = @import("../stb.zig").truetype;
+const stbi = @import("../stb.zig").image;
 
 pub const Font_Load_Error = error{
     Font_Bitmap_Not_Square,
@@ -70,7 +73,14 @@ pub const Font = struct {
         glyphs: []const Glyph,
     };
 
-    const Truetype_Data = struct {};
+    const Truetype_Data = struct {
+        base: float,
+
+        first_glyph: u8,
+        valid_glyphs: u32,
+
+        chardata: []stbtt.Packed_Char,
+    };
 
     size: float,
     texture: Texture,
@@ -82,7 +92,6 @@ pub const Font = struct {
         Truetype: Truetype_Data,
     },
 
-    /// Load font bitmap with fixed glyph size
     pub fn load_mono_bitmap_path(path: []const u8, size: f32, advance: f32) Resource_Load_Error!Font {
         const texture = try Texture.load_path(path);
 
@@ -144,6 +153,7 @@ pub const Font = struct {
         assert(parsed_fnt.texture_size.y == texture.height);
 
         ilog("Loaded font: '{s}'", .{path});
+        ilog("  base: {}", .{parsed_fnt.data.base});
 
         return .{
             .size = @floatFromInt(parsed_fnt.size),
@@ -172,32 +182,81 @@ pub const Font = struct {
         };
         defer file.close();
 
+        dlog("Loading ttf font: '{s}'", .{path});
+
         const file_data = file.readToEndAlloc(allocators.gpa, 1 << 20) catch |err| switch (err) {
             error.FileTooBig => @panic("Font too big"),
             else => unreachable,
         };
         defer allocators.gpa.free(file_data);
 
-        const bitmap_width = 2048;
-        const bitmap_height = 1024 + 256;
+        // TODO: Allocate big buffer, bit try packing with smaller sizes first.
+        const bitmap_width = 512;
+        const bitmap_height = 512;
         const bitmap_data = allocators.gpa.alloc(u8, bitmap_width * bitmap_height) catch unreachable;
         defer allocators.gpa.free(bitmap_data);
 
-        const first_char = '!';
+        const first_char = ' ';
         const last_char = '~';
-        const char_count = last_char - first_char;
+        const char_count = (last_char - first_char) + 2;
 
-        const char_data = allocators.resource_allocator.alloc(stbtt.Baked_Char, char_count) catch unreachable;
+        var font_info: stbtt.Font_Info = undefined;
+        const finit_res = stbtt.init_font(&font_info, file_data.ptr, 0);
+        assert(finit_res != 0);
 
-        const bake_res = stbtt.bake_font_bitmap(file_data.ptr, 0, @floatFromInt(size), bitmap_data.ptr, bitmap_width, bitmap_height, '!', '~' - '!', char_data.ptr);
-        dlog("Bake res: {}", .{bake_res});
-        assert(bake_res > 0);
+        const scale = stbtt.scale_for_pixel_height(&font_info, @floatFromInt(size));
+        dlog("scale: {}", .{scale});
 
-        assert(false);
+        var ascent: c_int = undefined;
+        stbtt.get_font_vmetrics(&font_info, &ascent, null, null);
+        const baseline = @as(f32, @floatFromInt(ascent)) * scale;
+        dlog("baseline: {}", .{baseline});
+
+        const chardata = allocators.resource_allocator.alloc(stbtt.Packed_Char, char_count) catch unreachable;
+
+        var pack_context: stbtt.Pack_Context = undefined;
+        const pack_begin_res = stbtt.pack_begin(&pack_context, bitmap_data.ptr, bitmap_width, bitmap_height, 0, 1, null);
+        assert(pack_begin_res == 1);
+        {
+            stbtt.pack_set_oversampling(&pack_context, 1, 1);
+            const pack_res = stbtt.pack_font_range(&pack_context, file_data.ptr, 0, @floatFromInt(size), first_char, char_count, chardata.ptr);
+            dlog("Pack res: {}", .{pack_res});
+            assert(pack_res == 1);
+        }
+        stbtt.pack_end(&pack_context);
+
+        var max_y: u32 = 0;
+        for (chardata) |cd| {
+            if (cd.y1 > max_y) {
+                max_y = cd.y1;
+                // dlog("max y char: '{c}' {}", .{ @as(u8, @intCast(i)) + ' ', cd });
+            }
+        }
+
+        if (renderer.DEBUG_FONT_RENDERING) {
+            const bitmap_path = util.stack_bufprintZ(1024, "{s}.png", .{path});
+            _ = stbi.write_png(@ptrCast(bitmap_path.ptr), bitmap_width, @intCast(max_y), 1, bitmap_data.ptr, 0);
+        }
+
+        const texture_data = Texture_Data{
+            .width = bitmap_width,
+            .height = max_y,
+            .channels = 1,
+            .data = bitmap_data.ptr,
+        };
+        const texture = Texture.load(&texture_data);
+
         return .{
             .size = @floatFromInt(size),
-            .texture = .{},
-            .data = .{ .Truetype = .{} },
+            .texture = texture,
+            .data = .{
+                .Truetype = .{
+                    .base = baseline,
+                    .first_glyph = first_char,
+                    .valid_glyphs = char_count - 1,
+                    .chardata = chardata,
+                },
+            },
         };
     }
 
@@ -206,7 +265,6 @@ pub const Font = struct {
 
         switch (this.data) {
             .Invalid => unreachable,
-            .Truetype => unreachable,
 
             .Mono_Bitmap => |data| {
                 const advance: uint = @intFromFloat(data.advance);
@@ -346,6 +404,67 @@ pub const Font = struct {
                         }
 
                         cpos.x += glyph.advance;
+                    }
+                }
+                gl.end();
+            },
+
+            .Truetype => |data| {
+                gl.begin(gl.TRIANGLES);
+                {
+                    for (str) |c| {
+                        // const c = str[0];
+                        const i: c_int = if (c >= data.first_glyph and c < data.first_glyph + data.valid_glyphs) (c - data.first_glyph) else @intCast(data.valid_glyphs);
+
+                        const opos = cpos;
+                        var quad: stbtt.Aligned_Quad = undefined;
+                        stbtt.get_packed_quad(data.chardata.ptr, @intCast(this.texture.width), @intCast(this.texture.height), i, &cpos.x, &cpos.y, &quad, 0);
+
+                        const p1 = Vector2f{ .x = quad.x0, .y = quad.y1 };
+                        const p2 = Vector2f{ .x = quad.x0, .y = quad.y0 };
+                        const p3 = Vector2f{ .x = quad.x1, .y = quad.y0 };
+                        const p4 = Vector2f{ .x = quad.x1, .y = quad.y1 };
+
+                        renderer.im_uv(quad.s0, quad.t0);
+                        renderer.im_vertexf(&p1);
+                        renderer.im_uv(quad.s0, quad.t1);
+                        renderer.im_vertexf(&p2);
+                        renderer.im_uv(quad.s1, quad.t0);
+                        renderer.im_vertexf(&p4);
+
+                        renderer.im_uv(quad.s1, quad.t0);
+                        renderer.im_vertexf(&p4);
+                        renderer.im_uv(quad.s0, quad.t1);
+                        renderer.im_vertexf(&p2);
+                        renderer.im_uv(quad.s1, quad.t1);
+                        renderer.im_vertexf(&p3);
+
+                        if (renderer.DEBUG_FONT_RENDERING) {
+                            gl.end();
+                            defer gl.begin(gl.TRIANGLES);
+
+                            this.texture.unbind();
+                            defer this.texture.bind();
+
+                            var color: Color = undefined;
+                            gl.getFloatv(gl.CURRENT_COLOR, @ptrCast(&color));
+                            defer renderer.im_color(&color);
+
+                            const advance = cpos.x - opos.x;
+                            const dp2 = opos.to(int);
+                            const dp1 = dp2.add(.{ .y = @intFromFloat(this.size) });
+                            const dp3 = dp2.add(.{ .x = @intFromFloat(advance) });
+                            const dp4 = dp1.add(.{ .x = @intFromFloat(advance) });
+
+                            renderer.im_lines_strip(&.{ dp1, dp2, dp3, dp4, dp1 }, .{
+                                .color = Color.BLUE,
+                                .width = 1,
+                            });
+
+                            const base1 = opos.add(.{ .y = data.base });
+                            const base2 = base1.add(.{ .x = advance });
+                            renderer.im_lines(&.{ base1.to(int), base2.to(int) }, .{ .color = Color.GREEN, .width = 1 });
+                        }
                     }
                 }
                 gl.end();
