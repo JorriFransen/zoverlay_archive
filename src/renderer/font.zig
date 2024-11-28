@@ -6,6 +6,7 @@ const assert = std.debug.assert;
 const log = std.log.scoped(.font);
 const dlog = log.debug;
 const elog = log.err;
+const ilog = log.info;
 
 const util = @import("../util.zig");
 const streq = util.streq;
@@ -23,6 +24,8 @@ const Rectf = renderer.Rectf;
 const int = renderer.int;
 const uint = renderer.uint;
 const float = renderer.float;
+
+const stbtt = @import("../stb.zig").truetype;
 
 pub const Font_Load_Error = error{
     Font_Bitmap_Not_Square,
@@ -67,6 +70,8 @@ pub const Font = struct {
         glyphs: []const Glyph,
     };
 
+    const Truetype_Data = struct {};
+
     size: float,
     texture: Texture,
 
@@ -74,6 +79,7 @@ pub const Font = struct {
         Invalid: void,
         Mono_Bitmap: Mono_Bitmap_Data,
         Bitmap: Bitmap_Data,
+        Truetype: Truetype_Data,
     },
 
     /// Load font bitmap with fixed glyph size
@@ -89,6 +95,8 @@ pub const Font = struct {
         {
             return Resource_Load_Error.Font_Cell_Size_To_Large;
         }
+
+        ilog("Loaded bitmap font: '{s}'", .{path});
 
         return .{
             .size = size,
@@ -135,10 +143,61 @@ pub const Font = struct {
         assert(parsed_fnt.texture_size.x == texture.width);
         assert(parsed_fnt.texture_size.y == texture.height);
 
+        ilog("Loaded font: '{s}'", .{path});
+
         return .{
             .size = @floatFromInt(parsed_fnt.size),
             .texture = texture,
             .data = .{ .Bitmap = parsed_fnt.data },
+        };
+    }
+
+    pub fn load_truetype_path(path: []const u8, size: usize) Resource_Load_Error!Font {
+        const expected_ext = ".ttf";
+
+        if (path.len < expected_ext.len or !streq(expected_ext, path[path.len - expected_ext.len ..])) {
+            elog("Font path with invalid extension: '{s}'", .{path});
+            return Resource_Load_Error.Font_File_Without_Fnt_Extension;
+        }
+
+        const file = std.fs.cwd().openFile(path, .{}) catch {
+            elog("openFile failed with relative path: '{s}'", .{path});
+
+            var cbuf: [1024]u8 = undefined;
+            if (std.process.getCwd(&cbuf)) |cwd| {
+                elog("    cwd: '{s}'", .{cwd});
+            } else |_| {}
+
+            return Resource_Load_Error.File_Doesnt_Exist;
+        };
+        defer file.close();
+
+        const file_data = file.readToEndAlloc(allocators.gpa, 1 << 20) catch |err| switch (err) {
+            error.FileTooBig => @panic("Font too big"),
+            else => unreachable,
+        };
+        defer allocators.gpa.free(file_data);
+
+        const bitmap_width = 2048;
+        const bitmap_height = 1024 + 256;
+        const bitmap_data = allocators.gpa.alloc(u8, bitmap_width * bitmap_height) catch unreachable;
+        defer allocators.gpa.free(bitmap_data);
+
+        const first_char = '!';
+        const last_char = '~';
+        const char_count = last_char - first_char;
+
+        const char_data = allocators.resource_allocator.alloc(stbtt.Baked_Char, char_count) catch unreachable;
+
+        const bake_res = stbtt.bake_font_bitmap(file_data.ptr, 0, @floatFromInt(size), bitmap_data.ptr, bitmap_width, bitmap_height, '!', '~' - '!', char_data.ptr);
+        dlog("Bake res: {}", .{bake_res});
+        assert(bake_res > 0);
+
+        assert(false);
+        return .{
+            .size = @floatFromInt(size),
+            .texture = .{},
+            .data = .{ .Truetype = .{} },
         };
     }
 
@@ -147,6 +206,7 @@ pub const Font = struct {
 
         switch (this.data) {
             .Invalid => unreachable,
+            .Truetype => unreachable,
 
             .Mono_Bitmap => |data| {
                 const advance: uint = @intFromFloat(data.advance);

@@ -45,8 +45,8 @@ pub fn build(b: *std.Build) void {
     const windows_include_path = b.path("src/windows/");
     exe.addIncludePath(windows_include_path);
 
-    exe.addIncludePath(b.path("src/"));
-    exe.addCSourceFile(.{ .file = b.path("src/stb_image.c") });
+    exe.addIncludePath(b.path("src/stb"));
+    exe.addCSourceFile(.{ .file = b.path("src/stb/stb.c") });
 
     exe.addWin32ResourceFile(.{
         .file = b.path("src/windows/zoverlay.rc"),

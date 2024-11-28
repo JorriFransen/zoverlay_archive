@@ -146,6 +146,7 @@ var widgets = [_]Widget{
 
 var default_mono_font: renderer.Font = undefined;
 var default_font: renderer.Font = undefined;
+var ttf_font: renderer.Font = undefined;
 
 pub const Overlay_Init_Error = serializer.Serializer_Init_Error || renderer.Resource_Load_Error;
 
@@ -169,6 +170,7 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
 
     default_mono_font = try renderer.Font.load_bitmap_path("res\\profont-72.fnt");
     default_font = try renderer.Font.load_bitmap_path("res\\arial-72.fnt");
+    ttf_font = try renderer.Font.load_truetype_path("res\\profont.ttf", 72);
 }
 
 pub fn deinit() void {
