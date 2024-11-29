@@ -54,17 +54,20 @@ pub const Font = struct {
     const Glyph = struct {
         uv_rect: Rectf,
         advance: float,
+
+        // TODO: store this as a rect?
         offset: Vector2f,
         size: Vector2f,
     };
 
     const Mono_Bitmap_Data = struct {
         advance: float,
+        base: float,
     };
 
     const Bitmap_Data = struct {
-        line_height: uint,
-        base: uint,
+        line_height: float,
+        base: float,
 
         invalid_glyph: bool,
         first_glyph: u8,
@@ -92,7 +95,7 @@ pub const Font = struct {
         Truetype: Truetype_Data,
     },
 
-    pub fn load_mono_bitmap_path(path: []const u8, size: f32, advance: f32) Resource_Load_Error!Font {
+    pub fn load_mono_bitmap_path(path: []const u8, size: f32, advance: f32, base: f32) Resource_Load_Error!Font {
         const texture = try Texture.load_path(path);
 
         if (texture.width != texture.height) {
@@ -112,6 +115,7 @@ pub const Font = struct {
             .texture = texture,
             .data = .{ .Mono_Bitmap = .{
                 .advance = advance,
+                .base = base,
             } },
         };
     }
@@ -312,20 +316,7 @@ pub const Font = struct {
                         renderer.im_vertexf(&p3);
 
                         if (renderer.DEBUG_RENDER_FONT()) {
-                            gl.end();
-                            defer gl.begin(gl.TRIANGLES);
-
-                            this.texture.unbind();
-                            defer this.texture.bind();
-
-                            var color: Color = undefined;
-                            gl.getFloatv(gl.CURRENT_COLOR, @ptrCast(&color));
-                            defer renderer.im_color(&color);
-
-                            renderer.im_lines_strip(float, &.{ p1, p2, p3, p4, p1 }, .{
-                                .color = Color.BLUE,
-                                .width = 1,
-                            });
+                            this.draw_debug_glyph(cpos, data.base, data.advance, null);
                         }
 
                         cpos.x += data.advance;
@@ -341,10 +332,9 @@ pub const Font = struct {
                     for (str) |c| {
                         const i = if (c >= data.first_glyph and c < data.first_glyph + data.valid_glyphs) (c - data.first_glyph) + 1 else 0;
                         const glyph = data.glyphs[i];
-
                         const left = cpos.x + glyph.offset.x;
                         const right = left + glyph.size.x;
-                        const top = cpos.y + @as(float, @floatFromInt(data.line_height)) - glyph.offset.y;
+                        const top = cpos.y + data.line_height - glyph.offset.y;
                         const bottom = top - glyph.size.y;
 
                         const p1 = Vector2f{ .x = left, .y = top };
@@ -373,34 +363,7 @@ pub const Font = struct {
                         renderer.im_vertexf(&p3);
 
                         if (renderer.DEBUG_RENDER_FONT()) {
-                            gl.end();
-                            defer gl.begin(gl.TRIANGLES);
-
-                            this.texture.unbind();
-                            defer this.texture.bind();
-
-                            var color: Color = undefined;
-                            gl.getFloatv(gl.CURRENT_COLOR, @ptrCast(&color));
-                            defer renderer.im_color(&color);
-
-                            renderer.im_lines_strip(float, &.{ p1, p2, p3, p4, p1 }, .{
-                                .color = Color.RED,
-                                .width = 1,
-                            });
-
-                            const dp2 = cpos;
-                            const dp1 = dp2.add(.{ .y = @floatFromInt(data.line_height) });
-                            const dp3 = dp2.add(.{ .x = glyph.advance });
-                            const dp4 = dp1.add(.{ .x = glyph.advance });
-
-                            renderer.im_lines_strip(float, &.{ dp1, dp2, dp3, dp4, dp1 }, .{
-                                .color = Color.BLUE,
-                                .width = 1,
-                            });
-
-                            const base1 = cpos.to(int).add(.{ .y = @intCast(data.line_height - data.base) });
-                            const base2 = base1.add(.{ .x = @intFromFloat(glyph.advance) });
-                            renderer.im_lines(&.{ base1, base2 }, .{ .color = Color.GREEN, .width = 1 });
+                            this.draw_debug_glyph(cpos, data.base, glyph.advance, .{ p1, p2, p3, p4 });
                         }
 
                         cpos.x += glyph.advance;
@@ -449,35 +412,8 @@ pub const Font = struct {
                         renderer.im_vertexf(&p3);
 
                         if (renderer.DEBUG_RENDER_FONT()) {
-                            gl.end();
-                            defer gl.begin(gl.TRIANGLES);
-
-                            this.texture.unbind();
-                            defer this.texture.bind();
-
-                            var color: Color = undefined;
-                            gl.getFloatv(gl.CURRENT_COLOR, @ptrCast(&color));
-                            defer renderer.im_color(&color);
-
-                            renderer.im_lines_strip(float, &.{ p1, p2, p3, p4, p1 }, .{
-                                .color = Color.RED,
-                                .width = 1,
-                            });
-
                             const advance = stb_pos.x - fpos.x;
-                            const dp1 = Vector2f{ .x = fpos.x, .y = fpos.y + this.size };
-                            const dp2 = Vector2f{ .x = fpos.x, .y = fpos.y };
-                            const dp3 = Vector2f{ .x = fpos.x + advance, .y = fpos.y };
-                            const dp4 = Vector2f{ .x = fpos.x + advance, .y = fpos.y + this.size };
-
-                            renderer.im_lines_strip(float, &.{ dp1, dp2, dp3, dp4, dp1 }, .{
-                                .color = Color.BLUE,
-                                .width = 1,
-                            });
-
-                            const base1 = Vector2f{ .x = fpos.x, .y = fpos.y + data.base };
-                            const base2 = Vector2f{ .x = fpos.x + advance, .y = fpos.y + data.base };
-                            renderer.im_lines(&.{ base1.to(int), base2.to(int) }, .{ .color = Color.GREEN, .width = 1 });
+                            this.draw_debug_glyph(fpos, data.base, advance, .{ p1, p2, p3, p4 });
                         }
 
                         fpos.x = stb_pos.x;
@@ -487,6 +423,37 @@ pub const Font = struct {
             },
         }
     }
+
+    inline fn draw_debug_glyph(this: *const Font, pos: Vector2f, base: float, advance: float, glyph_rect: ?[4]Vector2f) void {
+        gl.end();
+        defer gl.begin(gl.TRIANGLES);
+
+        this.texture.unbind();
+        defer this.texture.bind();
+
+        var color: Color = undefined;
+        gl.getFloatv(gl.CURRENT_COLOR, @ptrCast(&color));
+        defer renderer.im_color(&color);
+
+        if (glyph_rect) |gr| renderer.im_lines_strip(float, &.{ gr[0], gr[1], gr[2], gr[3], gr[0] }, .{
+            .color = Color.RED,
+            .width = 1,
+        });
+
+        const dp2 = pos;
+        const dp1 = dp2.add(.{ .y = this.size });
+        const dp3 = dp2.add(.{ .x = advance });
+        const dp4 = dp1.add(.{ .x = advance });
+
+        renderer.im_lines_strip(float, &.{ dp1, dp2, dp3, dp4, dp1 }, .{
+            .color = Color.BLUE,
+            .width = 1,
+        });
+
+        const base1 = Vector2f{ .x = pos.x, .y = pos.y + base };
+        const base2 = Vector2f{ .x = pos.x + advance, .y = pos.y + base };
+        renderer.im_lines(&.{ base1.to(int), base2.to(int) }, .{ .color = Color.GREEN, .width = 1 });
+    }
 };
 
 const Parse_Error = Font_Load_Error || error{
@@ -494,12 +461,22 @@ const Parse_Error = Font_Load_Error || error{
     Resource_Arena_Out_Of_Memory,
 };
 
+inline fn parse_num(comptime T: type, str: []const u8) !T {
+    const err = Font_Load_Error.Font_Invalid_Fnt_File_Integer_Value;
+    switch (T) {
+        int => return fmt.parseInt(T, str, 10) catch return err,
+        u8, uint => return fmt.parseUnsigned(T, str, 10) catch return err,
+        float => return fmt.parseFloat(T, str) catch return err,
+        else => @compileError("parse_num() expected u8, renderer.int, renderer.uint or renderer.float"),
+    }
+}
+
 fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
     const Inv_Font_Err = Font_Load_Error.Font_Invalid_Fnt_File;
 
     var size: uint = 0;
-    var line_height: uint = 0;
-    var base: uint = 0;
+    var line_height: float = 0;
+    var base: float = 0;
     var bitmap_file_name: []const u8 = undefined;
     var glyph_count: uint = 0;
 
@@ -525,7 +502,7 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
                 dlog("loading face: {s}", .{kv.value});
             } else if (streq("size", kv.key)) {
                 found_size = true;
-                size = try parse_int(uint, kv.value);
+                size = try parse_num(uint, kv.value);
             } else if (streq("bold", kv.key)) {
                 // Ignored
             } else if (streq("italic", kv.key)) {
@@ -543,7 +520,7 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
             } else if (streq("padding", kv.key)) {
                 var p_it = mem.splitScalar(u8, kv.value, ',');
                 while (p_it.next()) |n_str| {
-                    const n = try parse_int(int, n_str);
+                    const n = try parse_num(int, n_str);
                     if (n != 0) {
                         elog("Expected 0 padding", .{});
                         return Inv_Font_Err;
@@ -552,14 +529,14 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
             } else if (streq("spacing", kv.key)) {
                 var s_it = mem.splitScalar(u8, kv.value, ',');
                 while (s_it.next()) |n_str| {
-                    const n = try parse_int(int, n_str);
+                    const n = try parse_num(int, n_str);
                     if (n != 0) {
                         elog("Expected 0 spacing", .{});
                         return Inv_Font_Err;
                     }
                 }
             } else if (streq("outline", kv.key)) {
-                const n = try parse_int(int, kv.value);
+                const n = try parse_num(int, kv.value);
                 if (n != 0) {
                     elog("Expected 0 outline", .{});
                     return Inv_Font_Err;
@@ -594,18 +571,18 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
 
             if (streq("lineHeight", kv.key)) {
                 found_line_height = true;
-                line_height = try parse_int(uint, kv.value);
+                line_height = try parse_num(float, kv.value);
             } else if (streq("base", kv.key)) {
                 found_base = true;
-                base = try parse_int(uint, kv.value);
+                base = try parse_num(float, kv.value);
             } else if (streq("scaleW", kv.key)) {
                 found_scale_w = true;
-                scale_w = try parse_int(int, kv.value);
+                scale_w = try parse_num(int, kv.value);
             } else if (streq("scaleH", kv.key)) {
                 found_scale_h = true;
-                scale_h = try parse_int(int, kv.value);
+                scale_h = try parse_num(int, kv.value);
             } else if (streq("pages", kv.key)) {
-                const n = try parse_int(uint, kv.value);
+                const n = try parse_num(uint, kv.value);
                 if (n != 1) {
                     elog("Expected exactly 1 font page!", .{});
                     return Inv_Font_Err;
@@ -613,25 +590,25 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
             } else if (streq("packed", kv.key)) {
                 // Ignored
             } else if (streq("alphaChnl", kv.key)) {
-                const n = try parse_int(uint, kv.value);
+                const n = try parse_num(uint, kv.value);
                 if (n != 1) {
                     elog("Expected alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0", .{});
                     return Inv_Font_Err;
                 }
             } else if (streq("redChnl", kv.key)) {
-                const n = try parse_int(uint, kv.value);
+                const n = try parse_num(uint, kv.value);
                 if (n != 0) {
                     elog("Expected alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0", .{});
                     return Inv_Font_Err;
                 }
             } else if (streq("greenChnl", kv.key)) {
-                const n = try parse_int(uint, kv.value);
+                const n = try parse_num(uint, kv.value);
                 if (n != 0) {
                     elog("Expected alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0", .{});
                     return Inv_Font_Err;
                 }
             } else if (streq("blueChnl", kv.key)) {
-                const n = try parse_int(uint, kv.value);
+                const n = try parse_num(uint, kv.value);
                 if (n != 0) {
                     elog("Expected alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0", .{});
                     return Inv_Font_Err;
@@ -674,7 +651,7 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
             const kv = try parse_key_val(key_val);
 
             if (streq("id", kv.key)) {
-                const n = try parse_int(u8, kv.value);
+                const n = try parse_num(u8, kv.value);
                 if (n != 0) {
                     elog("Expected id=0", .{});
                     return Inv_Font_Err;
@@ -718,7 +695,7 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
 
             if (streq("count", kv.key)) {
                 found_glyph_count = true;
-                glyph_count = try parse_int(uint, kv.value);
+                glyph_count = try parse_num(uint, kv.value);
             } else {
                 elog("Unexpected key '{s}'", .{kv.key});
             }
@@ -760,7 +737,7 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
                 if (streq("", key_value)) continue;
 
                 const kv = try parse_key_val(key_value);
-                const n = try parse_int(int, kv.value);
+                const n = try parse_num(int, kv.value);
 
                 if (streq("id", kv.key)) {
                     id = n;
@@ -845,7 +822,7 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
         .size = size,
         .data = .{
             .line_height = line_height,
-            .base = base,
+            .base = line_height - base,
             .invalid_glyph = found_invalid_glyph,
             .first_glyph = first_char.?,
             .valid_glyphs = valid_glyphs,
@@ -854,10 +831,6 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
         .bitmap_file_name = bitmap_file_name,
         .texture_size = .{ .x = scale_w, .y = scale_h },
     };
-}
-
-inline fn parse_int(comptime T: type, str: []const u8) !T {
-    return fmt.parseInt(T, str, 10) catch return Font_Load_Error.Font_Invalid_Fnt_File_Integer_Value;
 }
 
 inline fn readline(buf: []u8, reader: *const std.io.AnyReader) error{Read_Error}!?[]const u8 {

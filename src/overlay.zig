@@ -168,7 +168,7 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
 
     current_cursor = default_cursor;
 
-    default_mono_font = try renderer.Font.load_bitmap_path("res\\profont-72.fnt");
+    default_mono_font = try renderer.Font.load_mono_bitmap_path("res\\profont-mono-72_0.png", 72, 36, 18);
     default_font = try renderer.Font.load_bitmap_path("res\\arial-72.fnt");
     ttf_font = try renderer.Font.load_truetype_path("res\\ProFontWindows.ttf", 72);
 }
@@ -474,23 +474,26 @@ fn draw_widget_2(w: *const Widget) void {
 
         const fps = 1 / last_dt;
 
-        dt_str = std.fmt.bufPrint(&dt_buf, "fpdt:  {d:.4}~" ++ .{27}, .{last_dt}) catch unreachable;
-        fps_str = std.fmt.bufPrint(&fps_buf, "fps: {d:.2}~" ++ .{27}, .{fps}) catch unreachable;
+        dt_str = std.fmt.bufPrint(&dt_buf, "dt:  {d:.4}", .{last_dt}) catch unreachable;
+        fps_str = std.fmt.bufPrint(&fps_buf, "fps: {d: >6.2}", .{fps}) catch unreachable;
     }
 
     renderer.im_rect(w.rect, box_color);
 
     var p = w.rect.pos_tl();
-    const line_height: renderer.int = @intFromFloat(default_font.size);
+    // const line_height: renderer.int = @intFromFloat(default_font.size);
     const pad: renderer.int = @intFromFloat(default_font.size / 4);
 
-    p = p.sub(.{ .y = line_height + @divTrunc(pad, 2) });
+    p = p.sub(.{ .y = @as(renderer.int, @intFromFloat(default_mono_font.size)) + @divTrunc(pad, 2) });
     p = p.add(.{ .x = pad });
 
     renderer.im_string(p, &default_mono_font, dt_str, .{});
 
-    p = p.sub(.{ .y = line_height });
-    renderer.im_string(p, &ttf_font, dt_str, .{});
+    p = p.sub(.{ .y = @intFromFloat(default_font.size) });
+    renderer.im_string(p, &default_font, dt_str, .{});
+
+    p = p.sub(.{ .y = @intFromFloat(ttf_font.size) });
+    renderer.im_string(p, &ttf_font, fps_str, .{});
     // renderer.im_string(p, &ttf_font, dt_str, .{});
 
     // const trect = Recti{ .left = 500, .bottom = 500, .right = @intCast(500 + ttf_font.texture.width), .top = @intCast(500 + ttf_font.texture.height) };
