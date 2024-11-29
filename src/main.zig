@@ -26,6 +26,7 @@ const Hotkey_Action = enum(c_int) {
     Toggle_Edit,
     Quit,
     Pause_Graph,
+    Toggle_Debug_Render,
 
     pub fn as_int(this: @This()) c_int {
         return @intFromEnum(this);
@@ -259,7 +260,10 @@ pub fn zmain(instance: win.HINSTANCE, cmd_show: win.INT) !void {
     hotkey_res = win.RegisterHotKey(window_handle, Hotkey_Action.Pause_Graph.as_int(), win.MOD_NOREPEAT, win.VK_F11);
     assert(hotkey_res != 0);
 
-    renderer.init();
+    hotkey_res = win.RegisterHotKey(window_handle, Hotkey_Action.Toggle_Debug_Render.as_int(), win.MOD_NOREPEAT, win.VK_F10);
+    assert(hotkey_res != 0);
+
+    renderer.init(@intCast(screen_width - 1), @intCast(screen_height));
     try overlay.init(window_handle, .{ .x = screen_width - 1, .y = screen_height });
 
     var msg: win.MSG = undefined;
@@ -375,6 +379,7 @@ fn window_proc(_hwnd: ?win.HWND, uMsg: u32, wParam: win.WPARAM, lParam: win.LPAR
                 .Toggle_Edit => overlay.toggle_edit_mode(),
                 .Quit => win.PostQuitMessage(0),
                 .Pause_Graph => input_state.debug_pause_graph = !input_state.debug_pause_graph,
+                .Toggle_Debug_Render => renderer._debug_render = !renderer._debug_render,
             }
             return 0;
         },

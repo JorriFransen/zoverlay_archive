@@ -162,7 +162,7 @@ pub const Font = struct {
         };
     }
 
-    pub fn load_truetype_path(path: []const u8, size: usize) Resource_Load_Error!Font {
+    pub fn load_truetype_path(path: []const u8, size: float) Resource_Load_Error!Font {
         const expected_ext = ".ttf";
 
         if (path.len < expected_ext.len or !streq(expected_ext, path[path.len - expected_ext.len ..])) {
@@ -204,7 +204,7 @@ pub const Font = struct {
         const finit_res = stbtt.init_font(&font_info, file_data.ptr, 0);
         assert(finit_res != 0);
 
-        const scale = stbtt.scale_for_pixel_height(&font_info, @floatFromInt(size));
+        const scale = stbtt.scale_for_pixel_height(&font_info, size);
         dlog("scale: {}", .{scale});
 
         var ascent: c_int = undefined;
@@ -219,7 +219,7 @@ pub const Font = struct {
         assert(pack_begin_res == 1);
         {
             stbtt.pack_set_oversampling(&pack_context, 1, 1);
-            const pack_res = stbtt.pack_font_range(&pack_context, file_data.ptr, 0, @floatFromInt(size), first_char, char_count, chardata.ptr);
+            const pack_res = stbtt.pack_font_range(&pack_context, file_data.ptr, 0, size, first_char, char_count, chardata.ptr);
             dlog("Pack res: {}", .{pack_res});
             assert(pack_res == 1);
         }
@@ -233,7 +233,7 @@ pub const Font = struct {
             }
         }
 
-        if (renderer.DEBUG_FONT_RENDERING) {
+        if (renderer._DEBUG_RENDER_FONT) {
             const bitmap_path = util.stack_bufprintZ(1024, "{s}.png", .{path});
             _ = stbi.write_png(@ptrCast(bitmap_path.ptr), bitmap_width, @intCast(max_y), 1, bitmap_data.ptr, 0);
         }
@@ -247,11 +247,11 @@ pub const Font = struct {
         const texture = Texture.load(&texture_data);
 
         return .{
-            .size = @floatFromInt(size),
+            .size = size,
             .texture = texture,
             .data = .{
                 .Truetype = .{
-                    .base = baseline,
+                    .base = size - baseline,
                     .first_glyph = first_char,
                     .valid_glyphs = char_count - 1,
                     .chardata = chardata,
@@ -261,12 +261,11 @@ pub const Font = struct {
     }
 
     pub fn draw(this: *const Font, pos: Vector2i, str: []const u8) void {
-        var cpos = pos.to(float);
-
         switch (this.data) {
             .Invalid => unreachable,
 
             .Mono_Bitmap => |data| {
+                var cpos = pos.to(float);
                 const advance: uint = @intFromFloat(data.advance);
 
                 const x_max: uint = @intCast(@divTrunc(this.texture.width, advance));
@@ -312,7 +311,7 @@ pub const Font = struct {
                         renderer.im_uv(uv3.x, uv3.y);
                         renderer.im_vertexf(&p3);
 
-                        if (comptime renderer.DEBUG_FONT_RENDERING) {
+                        if (renderer.DEBUG_RENDER_FONT()) {
                             gl.end();
                             defer gl.begin(gl.TRIANGLES);
 
@@ -323,7 +322,7 @@ pub const Font = struct {
                             gl.getFloatv(gl.CURRENT_COLOR, @ptrCast(&color));
                             defer renderer.im_color(&color);
 
-                            renderer.im_lines_strip(&.{ p1.to(int), p2.to(int), p3.to(int), p4.to(int), p1.to(int) }, .{
+                            renderer.im_lines_strip(float, &.{ p1, p2, p3, p4, p1 }, .{
                                 .color = Color.BLUE,
                                 .width = 1,
                             });
@@ -336,6 +335,7 @@ pub const Font = struct {
             },
 
             .Bitmap => |data| {
+                var cpos = pos.to(float);
                 gl.begin(gl.TRIANGLES);
                 {
                     for (str) |c| {
@@ -372,7 +372,7 @@ pub const Font = struct {
                         renderer.im_uv(uv3.x, uv3.y);
                         renderer.im_vertexf(&p3);
 
-                        if (comptime renderer.DEBUG_FONT_RENDERING) {
+                        if (renderer.DEBUG_RENDER_FONT()) {
                             gl.end();
                             defer gl.begin(gl.TRIANGLES);
 
@@ -383,17 +383,17 @@ pub const Font = struct {
                             gl.getFloatv(gl.CURRENT_COLOR, @ptrCast(&color));
                             defer renderer.im_color(&color);
 
-                            renderer.im_lines_strip(&.{ p1.to(int), p2.to(int), p3.to(int), p4.to(int), p1.to(int) }, .{
+                            renderer.im_lines_strip(float, &.{ p1, p2, p3, p4, p1 }, .{
                                 .color = Color.RED,
                                 .width = 1,
                             });
 
-                            const dp2 = cpos.to(int);
-                            const dp1 = dp2.add(.{ .y = @intCast(data.line_height) });
-                            const dp3 = dp2.add(.{ .x = @intFromFloat(glyph.advance) });
-                            const dp4 = dp1.add(.{ .x = @intFromFloat(glyph.advance) });
+                            const dp2 = cpos;
+                            const dp1 = dp2.add(.{ .y = @floatFromInt(data.line_height) });
+                            const dp3 = dp2.add(.{ .x = glyph.advance });
+                            const dp4 = dp1.add(.{ .x = glyph.advance });
 
-                            renderer.im_lines_strip(&.{ dp1, dp2, dp3, dp4, dp1 }, .{
+                            renderer.im_lines_strip(float, &.{ dp1, dp2, dp3, dp4, dp1 }, .{
                                 .color = Color.BLUE,
                                 .width = 1,
                             });
@@ -410,20 +410,29 @@ pub const Font = struct {
             },
 
             .Truetype => |data| {
+                const shf = @as(float, @floatFromInt(renderer.screen_height));
+
+                var fpos = pos.to(float);
+                const y_offset_base = fpos.y + data.base;
+
                 gl.begin(gl.TRIANGLES);
                 {
                     for (str) |c| {
-                        // const c = str[0];
                         const i: c_int = if (c >= data.first_glyph and c < data.first_glyph + data.valid_glyphs) (c - data.first_glyph) else @intCast(data.valid_glyphs);
 
-                        const opos = cpos;
                         var quad: stbtt.Aligned_Quad = undefined;
-                        stbtt.get_packed_quad(data.chardata.ptr, @intCast(this.texture.width), @intCast(this.texture.height), i, &cpos.x, &cpos.y, &quad, 0);
 
-                        const p1 = Vector2f{ .x = quad.x0, .y = quad.y1 };
-                        const p2 = Vector2f{ .x = quad.x0, .y = quad.y0 };
-                        const p3 = Vector2f{ .x = quad.x1, .y = quad.y0 };
-                        const p4 = Vector2f{ .x = quad.x1, .y = quad.y1 };
+                        var stb_pos = Vector2f{ .x = fpos.x, .y = shf - y_offset_base };
+                        stbtt.get_packed_quad(data.chardata.ptr, @intCast(this.texture.width), @intCast(this.texture.height), i, &stb_pos.x, &stb_pos.y, &quad, 0);
+                        assert(stb_pos.y == shf - y_offset_base);
+
+                        const y0 = shf - quad.y0;
+                        const y1 = shf - quad.y1;
+
+                        const p1 = Vector2f{ .x = quad.x0, .y = y0 };
+                        const p2 = Vector2f{ .x = quad.x0, .y = y1 };
+                        const p3 = Vector2f{ .x = quad.x1, .y = y1 };
+                        const p4 = Vector2f{ .x = quad.x1, .y = y0 };
 
                         renderer.im_uv(quad.s0, quad.t0);
                         renderer.im_vertexf(&p1);
@@ -439,7 +448,7 @@ pub const Font = struct {
                         renderer.im_uv(quad.s1, quad.t1);
                         renderer.im_vertexf(&p3);
 
-                        if (renderer.DEBUG_FONT_RENDERING) {
+                        if (renderer.DEBUG_RENDER_FONT()) {
                             gl.end();
                             defer gl.begin(gl.TRIANGLES);
 
@@ -450,21 +459,28 @@ pub const Font = struct {
                             gl.getFloatv(gl.CURRENT_COLOR, @ptrCast(&color));
                             defer renderer.im_color(&color);
 
-                            const advance = cpos.x - opos.x;
-                            const dp2 = opos.to(int);
-                            const dp1 = dp2.add(.{ .y = @intFromFloat(this.size) });
-                            const dp3 = dp2.add(.{ .x = @intFromFloat(advance) });
-                            const dp4 = dp1.add(.{ .x = @intFromFloat(advance) });
+                            renderer.im_lines_strip(float, &.{ p1, p2, p3, p4, p1 }, .{
+                                .color = Color.RED,
+                                .width = 1,
+                            });
 
-                            renderer.im_lines_strip(&.{ dp1, dp2, dp3, dp4, dp1 }, .{
+                            const advance = stb_pos.x - fpos.x;
+                            const dp1 = Vector2f{ .x = fpos.x, .y = fpos.y + this.size };
+                            const dp2 = Vector2f{ .x = fpos.x, .y = fpos.y };
+                            const dp3 = Vector2f{ .x = fpos.x + advance, .y = fpos.y };
+                            const dp4 = Vector2f{ .x = fpos.x + advance, .y = fpos.y + this.size };
+
+                            renderer.im_lines_strip(float, &.{ dp1, dp2, dp3, dp4, dp1 }, .{
                                 .color = Color.BLUE,
                                 .width = 1,
                             });
 
-                            const base1 = opos.add(.{ .y = data.base });
-                            const base2 = base1.add(.{ .x = advance });
+                            const base1 = Vector2f{ .x = fpos.x, .y = fpos.y + data.base };
+                            const base2 = Vector2f{ .x = fpos.x + advance, .y = fpos.y + data.base };
                             renderer.im_lines(&.{ base1.to(int), base2.to(int) }, .{ .color = Color.GREEN, .width = 1 });
                         }
+
+                        fpos.x = stb_pos.x;
                     }
                 }
                 gl.end();

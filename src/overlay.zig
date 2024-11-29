@@ -170,7 +170,6 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
 
     default_mono_font = try renderer.Font.load_bitmap_path("res\\profont-72.fnt");
     default_font = try renderer.Font.load_bitmap_path("res\\arial-72.fnt");
-    // ttf_font = try renderer.Font.load_truetype_path("res\\profont.ttf", 72);
     ttf_font = try renderer.Font.load_truetype_path("res\\ProFontWindows.ttf", 72);
 }
 
@@ -459,7 +458,7 @@ fn draw_graph(widget: *const Widget) void {
             sample_idx += 1;
         }
 
-        renderer.im_lines_strip(&graph_points, .{ .color = color, .width = 2, .flags = .{ .smooth = true } });
+        renderer.im_lines_strip(renderer.int, &graph_points, .{ .color = color, .width = 2, .flags = .{ .smooth = true } });
     }
 }
 

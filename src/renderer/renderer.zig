@@ -19,17 +19,26 @@ pub const float = gl.GLfloat;
 const stbi = @import("../stb.zig").image;
 
 const m = @import("../math.zig");
-pub const Vector2i = m.Vector2(int);
-pub const Vector2f = m.Vector2(float);
+pub const Vector2 = m.Vector2;
+pub const Vector2i = Vector2(int);
+pub const Vector2f = Vector2(float);
 pub const Recti = m.Rect(int);
 pub const Rectf = m.Rect(float);
 
 const util = @import("../util.zig");
 
 const builtin = @import("builtin");
-pub const DEBUG_FONT_RENDERING = builtin.mode == .Debug and true;
+
+pub var _debug_render = false;
+pub const _DEBUG_RENDER_FONT = true;
+pub inline fn DEBUG_RENDER_FONT() bool {
+    return builtin.mode == .Debug and _DEBUG_RENDER_FONT and _debug_render;
+}
 
 var dc: win.HDC = undefined;
+
+pub var screen_width: uint = undefined;
+pub var screen_height: uint = undefined;
 
 pub const Color = struct {
     r: f32 = 0,
@@ -184,7 +193,10 @@ pub const Render_Flags = packed struct {
     }
 };
 
-pub fn init() void {
+pub fn init(width: uint, height: uint) void {
+    screen_width = width;
+    screen_height = height;
+
     gl.clearColor(0, 0, 0, 0.0);
 
     gl.enable(gl.BLEND);
@@ -351,7 +363,11 @@ pub fn im_lines(points: []const Vector2i, params: Line_Params) void {
     gl.end();
 }
 
-pub fn im_lines_strip(points: []const Vector2i, params: Line_Params) void {
+pub fn im_lines_strip(comptime T: type, verts: []const Vector2(T), params: Line_Params) void {
+    if (T != int and T != float) {
+        @compileError("Expected renderer.int or renderer.float");
+    }
+
     params.flags.apply();
 
     gl.lineWidth(@floatFromInt(params.width));
@@ -359,8 +375,12 @@ pub fn im_lines_strip(points: []const Vector2i, params: Line_Params) void {
     {
         im_color(&params.color);
 
-        for (points) |point| {
-            im_vertexi(&point);
+        for (verts) |vertex| {
+            switch (T) {
+                float => im_vertexf(&vertex),
+                int => im_vertexi(&vertex),
+                else => unreachable,
+            }
         }
     }
     gl.end();

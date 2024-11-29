@@ -12,8 +12,14 @@ pub fn Vector2(comptime T: type) type {
         x: T = 0,
         y: T = 0,
 
+        pub const zero = @This(){ .x = 0, .y = 0 };
+
         pub inline fn init(x: T, y: T) @This() {
             return @This(){ .x = x, .y = y };
+        }
+
+        pub inline fn scalar(v: T) @This() {
+            return @This(){ .x = v, .y = v };
         }
 
         pub inline fn to(this: *const @This(), comptime OT: type) Vector2(OT) {
