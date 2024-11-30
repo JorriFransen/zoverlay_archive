@@ -40,7 +40,10 @@ pub const Font_Load_Error = error{
 };
 
 const Parsed_Fnt_Data = struct {
-    size: uint,
+    size: float,
+    base: float,
+    first_char: u8,
+    char_count: uint,
     data: Font.Bitmap_Data,
     bitmap_file_name: []const u8,
     texture_size: Vector2i,
@@ -50,42 +53,27 @@ const Parsed_Fnt_Data = struct {
     }
 };
 
+const Glyph = struct {
+    offset_rect: Rectf,
+    uv_rect: Rectf,
+    advance: float,
+};
+
 pub const Font = struct {
     const Mono_Bitmap_Data = struct {
         advance: float,
-        base: float,
     };
 
-    const Bitmap_Data = struct {
-        line_height: float,
-        base: float,
-
-        invalid_glyph: bool,
-        first_glyph: u8,
-        valid_glyphs: u32,
-
-        glyphs: []const Glyph,
-        const Glyph = struct {
-            id: u8,
-            uv_rect: Rectf,
-            advance: float,
-
-            // TODO: store this as a rect?
-            offset: Vector2f,
-            size: Vector2f,
-        };
-    };
-
-    const Truetype_Data = struct {
-        base: float,
-
-        first_glyph: u8,
-        valid_glyphs: u32,
-
-        chardata: []stbtt.Packed_Char,
-    };
+    const Bitmap_Data = struct { glyphs: []const Glyph };
+    const Truetype_Data = struct { chardata: []stbtt.Packed_Char };
 
     size: float,
+    base: float,
+
+    // Assume consecutive ascii characters
+    first_glyph: u8,
+    glyph_count: uint,
+
     texture: Texture,
 
     data: union(enum) {
@@ -95,7 +83,7 @@ pub const Font = struct {
         Truetype: Truetype_Data,
     },
 
-    pub fn load_mono_bitmap_path(path: []const u8, size: f32, advance: f32, base: f32) Resource_Load_Error!Font {
+    pub fn load_mono_bitmap_path(path: []const u8, size: f32, advance: f32, base: f32, first_glyph: u8, glyph_count: uint) Resource_Load_Error!Font {
         const texture = try Texture.load_path(path);
 
         if (texture.width != texture.height) {
@@ -112,10 +100,12 @@ pub const Font = struct {
 
         return .{
             .size = size,
+            .base = base,
+            .first_glyph = first_glyph,
+            .glyph_count = glyph_count,
             .texture = texture,
             .data = .{ .Mono_Bitmap = .{
                 .advance = advance,
-                .base = base,
             } },
         };
     }
@@ -157,10 +147,13 @@ pub const Font = struct {
         assert(parsed_fnt.texture_size.x == texture.width);
         assert(parsed_fnt.texture_size.y == texture.height);
 
-        dlog("-- base: {}", .{parsed_fnt.data.base});
+        dlog("-- base: {}", .{parsed_fnt.base});
 
         return .{
-            .size = @floatFromInt(parsed_fnt.size),
+            .size = parsed_fnt.size,
+            .base = parsed_fnt.base,
+            .first_glyph = parsed_fnt.first_char,
+            .glyph_count = parsed_fnt.char_count,
             .texture = texture,
             .data = .{ .Bitmap = parsed_fnt.data },
         };
@@ -253,12 +246,12 @@ pub const Font = struct {
 
         return .{
             .size = size,
+            .base = baseline,
+            .first_glyph = first_char,
+            .glyph_count = char_count - 1,
             .texture = texture,
             .data = .{
                 .Truetype = .{
-                    .base = baseline,
-                    .first_glyph = first_char,
-                    .valid_glyphs = char_count - 1,
                     .chardata = chardata,
                 },
             },
@@ -303,7 +296,7 @@ pub const Font = struct {
                         );
 
                         if (renderer.DEBUG_RENDER_FONT()) {
-                            this.draw_debug_glyph(cpos, data.base, data.advance, glyph_rect);
+                            this.draw_debug_glyph(cpos, this.base, data.advance, glyph_rect);
                         }
 
                         cpos.x += data.advance;
@@ -317,24 +310,14 @@ pub const Font = struct {
                 gl.begin(gl.TRIANGLES);
                 {
                     for (str) |c| {
-                        const i = if (c >= data.first_glyph and c < data.first_glyph + data.valid_glyphs) (c - data.first_glyph) + 1 else 0;
+                        const i = if (c >= this.first_glyph and c < this.first_glyph + this.glyph_count) (c - this.first_glyph) + 1 else 0;
 
                         const glyph = data.glyphs[i];
-                        assert(glyph.id == c);
-                        const left = cpos.x + glyph.offset.x;
-                        const top = cpos.y + this.size - glyph.offset.y;
-
-                        const glyph_rect = Rectf{
-                            .left = left,
-                            .right = left + glyph.size.x,
-                            .bottom = top - glyph.size.y,
-                            .top = top,
-                        };
-
+                        const glyph_rect = glyph.offset_rect.move(cpos);
                         draw_glyph(glyph_rect, glyph.uv_rect);
 
                         if (renderer.DEBUG_RENDER_FONT()) {
-                            this.draw_debug_glyph(cpos, data.base, glyph.advance, glyph_rect);
+                            this.draw_debug_glyph(cpos, this.base, glyph.advance, glyph_rect);
                         }
 
                         cpos.x += glyph.advance;
@@ -347,12 +330,12 @@ pub const Font = struct {
                 const shf = @as(float, @floatFromInt(renderer.screen_height));
 
                 var fpos = pos.to(float);
-                const y_offset_base = fpos.y + data.base;
+                const y_offset_base = fpos.y + this.base;
 
                 gl.begin(gl.TRIANGLES);
                 {
                     for (str) |c| {
-                        const i: c_int = if (c >= data.first_glyph and c < data.first_glyph + data.valid_glyphs) (c - data.first_glyph) else @intCast(data.valid_glyphs);
+                        const i: c_int = if (c >= this.first_glyph and c < this.first_glyph + this.glyph_count) (c - this.first_glyph) else @intCast(this.glyph_count);
 
                         var quad: stbtt.Aligned_Quad = undefined;
 
@@ -371,7 +354,7 @@ pub const Font = struct {
 
                         if (renderer.DEBUG_RENDER_FONT()) {
                             const advance = stb_pos.x - fpos.x;
-                            this.draw_debug_glyph(fpos, data.base, advance, glyph_rect);
+                            this.draw_debug_glyph(fpos, this.base, advance, glyph_rect);
                         }
 
                         fpos.x = stb_pos.x;
@@ -698,7 +681,7 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
         }
     }
 
-    const glyphs = allocators.resource_allocator.alloc(Font.Bitmap_Data.Glyph, glyph_count) catch
+    const glyphs = allocators.resource_allocator.alloc(Glyph, glyph_count) catch
         return Resource_Load_Error.Resource_Arena_Out_Of_Memory;
 
     var found_invalid_glyph = false;
@@ -737,6 +720,8 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
                         found_invalid_glyph = true;
                     } else if (first_char == null) {
                         first_char = @intCast(n);
+                    } else {
+                        first_char = @min(first_char.?, @as(u8, @intCast(n)));
                     }
                 } else if (streq("x", kv.key)) {
                     x = n;
@@ -792,16 +777,19 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
             const bottomf = 1 - (@as(float, @floatFromInt(y.? + height.?)) / scale_hf);
             const topf = 1 - (@as(float, @floatFromInt(y.?)) / scale_hf);
 
-            // yoffset.? = @as(renderer.int, @intCast(size)) - yoffset.?;
+            yoffset = (@as(renderer.int, @intCast(size)) - yoffset.?) - height.?;
 
             id.? = if (id.? == -1) 0 else id.?;
             const idx: usize = @intCast(if (id.? == 0) 0 else (id.? - first_char.?) + 1);
             glyphs[idx] = .{
-                .id = @intCast(id.?),
+                .offset_rect = .{
+                    .left = @floatFromInt(xoffset.?),
+                    .right = @floatFromInt(xoffset.? + width.?),
+                    .bottom = @floatFromInt(yoffset.?),
+                    .top = @floatFromInt(yoffset.? + height.?),
+                },
                 .uv_rect = .{ .left = leftf, .right = rightf, .bottom = bottomf, .top = topf },
                 .advance = @floatFromInt(xadvance.?),
-                .offset = .{ .x = @floatFromInt(xoffset.?), .y = @floatFromInt(yoffset.?) },
-                .size = .{ .x = @floatFromInt(width.?), .y = @floatFromInt(height.?) },
             };
 
             // const g = &glyphs[idx];
@@ -821,14 +809,14 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
     const valid_glyphs = if (found_invalid_glyph) glyph_count - 1 else glyph_count;
     dlog("invalid_char_glyph: {}, first_glyph: {}, valid_glyphs: {}", .{ found_invalid_glyph, first_char.?, valid_glyphs });
 
+    assert(@as(renderer.uint, @intFromFloat(line_height)) == size);
+
     return .{
-        .size = size,
+        .size = @floatFromInt(size),
+        .base = line_height - base,
+        .first_char = first_char.?,
+        .char_count = valid_glyphs,
         .data = .{
-            .line_height = line_height,
-            .base = line_height - base,
-            .invalid_glyph = found_invalid_glyph,
-            .first_glyph = first_char.?,
-            .valid_glyphs = valid_glyphs,
             .glyphs = glyphs,
         },
         .bitmap_file_name = bitmap_file_name,

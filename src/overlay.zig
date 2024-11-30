@@ -170,7 +170,7 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
     current_cursor = default_cursor;
 
     test_texture = try renderer.Texture.load_path("res\\test.png");
-    default_mono_font = try renderer.Font.load_mono_bitmap_path("res\\profont-mono-72_0.png", 72, 36, 18);
+    default_mono_font = try renderer.Font.load_mono_bitmap_path("res\\profont-mono-72_0.png", 72, 36, 18, '!', '~' - '!');
     default_font = try renderer.Font.load_bitmap_path("res\\arial-72.fnt");
     ttf_font = try renderer.Font.load_truetype_path("res\\ProFontWindows.ttf", 72);
 }
