@@ -85,6 +85,8 @@ pub const Texture_Data = struct {
         var h: c_int = undefined;
         var c: c_int = undefined;
 
+        stbi.set_flip_vertically_on_load(1);
+
         if (stbi.load(@ptrCast(abs_path), &w, &h, &c, 0)) |image| {
             ilog("Loaded texture: {s}", .{path});
 
@@ -305,18 +307,18 @@ pub fn im_texture(r: Recti, t: *const Texture, params: Texture_Params) void {
 
     gl.begin(gl.TRIANGLES);
     {
-        im_uv(0, 0);
+        im_uv(0, 1);
         im_vertexi(&p1);
-        im_uv(0, 1);
-        im_vertexi(&p2);
-        im_uv(1, 0);
-        im_vertexi(&p4);
-
-        im_uv(1, 0);
-        im_vertexi(&p4);
-        im_uv(0, 1);
+        im_uv(0, 0);
         im_vertexi(&p2);
         im_uv(1, 1);
+        im_vertexi(&p4);
+
+        im_uv(1, 1);
+        im_vertexi(&p4);
+        im_uv(0, 0);
+        im_vertexi(&p2);
+        im_uv(1, 0);
         im_vertexi(&p3);
     }
     gl.end();

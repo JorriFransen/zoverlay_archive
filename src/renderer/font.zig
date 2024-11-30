@@ -51,15 +51,6 @@ const Parsed_Fnt_Data = struct {
 };
 
 pub const Font = struct {
-    const Glyph = struct {
-        uv_rect: Rectf,
-        advance: float,
-
-        // TODO: store this as a rect?
-        offset: Vector2f,
-        size: Vector2f,
-    };
-
     const Mono_Bitmap_Data = struct {
         advance: float,
         base: float,
@@ -74,6 +65,15 @@ pub const Font = struct {
         valid_glyphs: u32,
 
         glyphs: []const Glyph,
+        const Glyph = struct {
+            id: u8,
+            uv_rect: Rectf,
+            advance: float,
+
+            // TODO: store this as a rect?
+            offset: Vector2f,
+            size: Vector2f,
+        };
     };
 
     const Truetype_Data = struct {
@@ -108,7 +108,7 @@ pub const Font = struct {
             return Resource_Load_Error.Font_Cell_Size_To_Large;
         }
 
-        ilog("Loaded bitmap font: '{s}'", .{path});
+        ilog("Loaded mono bitmap font: '{s}'", .{path});
 
         return .{
             .size = size,
@@ -123,17 +123,19 @@ pub const Font = struct {
     pub fn load_bitmap_path(path: []const u8) Resource_Load_Error!Font {
         const expected_ext = ".fnt";
 
+        ilog("Loading bitmap font: {s}", .{path});
+
         if (path.len < expected_ext.len or !streq(expected_ext, path[path.len - expected_ext.len ..])) {
-            elog("Font path with invalid extension: '{s}'", .{path});
+            elog("-- Font path with invalid extension: '{s}'", .{path});
             return Resource_Load_Error.Font_File_Without_Fnt_Extension;
         }
 
         const file = std.fs.cwd().openFile(path, .{}) catch {
-            elog("openFile failed with relative path: '{s}'", .{path});
+            elog("-- openFile failed with relative path: '{s}'", .{path});
 
             var cbuf: [1024]u8 = undefined;
             if (std.process.getCwd(&cbuf)) |cwd| {
-                elog("    cwd: '{s}'", .{cwd});
+                elog("-- cwd: '{s}'", .{cwd});
             } else |_| {}
 
             return Resource_Load_Error.File_Doesnt_Exist;
@@ -149,15 +151,13 @@ pub const Font = struct {
         const fnt_folder = std.fs.path.dirname(path) orelse "";
         const bitmap_path = std.fs.path.join(allocators.gpa, &.{ fnt_folder, parsed_fnt.bitmap_file_name }) catch unreachable;
         defer allocators.gpa.free(bitmap_path);
-        dlog("Bitmap path: {s}", .{bitmap_path});
 
         const texture = try Texture.load_path(bitmap_path);
-        dlog("Loaded bitmap dimensions: {}, {}", .{ texture.width, texture.height });
+        dlog("-- Loaded bitmap dimensions: {}, {}", .{ texture.width, texture.height });
         assert(parsed_fnt.texture_size.x == texture.width);
         assert(parsed_fnt.texture_size.y == texture.height);
 
-        ilog("Loaded font: '{s}'", .{path});
-        ilog("  base: {}", .{parsed_fnt.data.base});
+        dlog("-- base: {}", .{parsed_fnt.data.base});
 
         return .{
             .size = @floatFromInt(parsed_fnt.size),
@@ -167,26 +167,26 @@ pub const Font = struct {
     }
 
     pub fn load_truetype_path(path: []const u8, size: float) Resource_Load_Error!Font {
+        ilog("Loading ttf font: '{s}'", .{path});
+
         const expected_ext = ".ttf";
 
         if (path.len < expected_ext.len or !streq(expected_ext, path[path.len - expected_ext.len ..])) {
-            elog("Font path with invalid extension: '{s}'", .{path});
+            elog("-- Font path with invalid extension: '{s}'", .{path});
             return Resource_Load_Error.Font_File_Without_Fnt_Extension;
         }
 
         const file = std.fs.cwd().openFile(path, .{}) catch {
-            elog("openFile failed with relative path: '{s}'", .{path});
+            elog("-- OpenFile failed with relative path: '{s}'", .{path});
 
             var cbuf: [1024]u8 = undefined;
             if (std.process.getCwd(&cbuf)) |cwd| {
-                elog("    cwd: '{s}'", .{cwd});
+                elog("-- cwd: '{s}'", .{cwd});
             } else |_| {}
 
             return Resource_Load_Error.File_Doesnt_Exist;
         };
         defer file.close();
-
-        dlog("Loading ttf font: '{s}'", .{path});
 
         const file_data = file.readToEndAlloc(allocators.gpa, 1 << 20) catch |err| switch (err) {
             error.FileTooBig => @panic("Font too big"),
@@ -209,12 +209,13 @@ pub const Font = struct {
         assert(finit_res != 0);
 
         const scale = stbtt.scale_for_pixel_height(&font_info, size);
-        dlog("scale: {}", .{scale});
+        dlog("-- scale: {}", .{scale});
 
-        var ascent: c_int = undefined;
-        stbtt.get_font_vmetrics(&font_info, &ascent, null, null);
-        const baseline = @as(f32, @floatFromInt(ascent)) * scale;
-        dlog("baseline: {}", .{baseline});
+        var i_descent: c_int = undefined;
+        stbtt.get_font_vmetrics(&font_info, null, &i_descent, null);
+        const descent = @as(float, @floatFromInt(i_descent)) * scale;
+        const baseline = -descent;
+        dlog("-- baseline: {}", .{baseline});
 
         const chardata = allocators.resource_allocator.alloc(stbtt.Packed_Char, char_count) catch unreachable;
 
@@ -224,7 +225,7 @@ pub const Font = struct {
         {
             stbtt.pack_set_oversampling(&pack_context, 1, 1);
             const pack_res = stbtt.pack_font_range(&pack_context, file_data.ptr, 0, size, first_char, char_count, chardata.ptr);
-            dlog("Pack res: {}", .{pack_res});
+            dlog("-- Pack res: {}", .{pack_res});
             assert(pack_res == 1);
         }
         stbtt.pack_end(&pack_context);
@@ -255,7 +256,7 @@ pub const Font = struct {
             .texture = texture,
             .data = .{
                 .Truetype = .{
-                    .base = size - baseline,
+                    .base = baseline,
                     .first_glyph = first_char,
                     .valid_glyphs = char_count - 1,
                     .chardata = chardata,
@@ -288,35 +289,21 @@ pub const Font = struct {
                         const i = if (c >= 32 and c <= 126) c - 32 else 127 - 32;
 
                         const uv_x = (@as(float, @floatFromInt(i % x_max)) * data.advance) / f_tw;
-                        const uv_y = (@as(float, @floatFromInt(i / x_max)) * this.size) / f_th;
+                        const uv_y_top = (f_th - (@as(float, @floatFromInt(i / x_max)) * this.size)) / f_th;
 
-                        const uv1 = Vector2f{ .x = uv_x, .y = uv_y };
-                        const uv2 = uv1.add(.{ .y = uv_h });
-                        const uv3 = uv2.add(.{ .x = uv_w });
-                        const uv4 = uv1.add(.{ .x = uv_w });
-
-                        const p1 = cpos.add(.{ .y = this.size });
-                        const p2 = cpos;
-                        const p3 = cpos.add(.{ .x = data.advance });
-                        const p4 = p3.add(.{ .y = this.size });
-
-                        // TODO: Use im_texture_uv
-                        renderer.im_uv(uv1.x, uv1.y);
-                        renderer.im_vertexf(&p1);
-                        renderer.im_uv(uv2.x, uv2.y);
-                        renderer.im_vertexf(&p2);
-                        renderer.im_uv(uv4.x, uv4.y);
-                        renderer.im_vertexf(&p4);
-
-                        renderer.im_uv(uv4.x, uv4.y);
-                        renderer.im_vertexf(&p4);
-                        renderer.im_uv(uv2.x, uv2.y);
-                        renderer.im_vertexf(&p2);
-                        renderer.im_uv(uv3.x, uv3.y);
-                        renderer.im_vertexf(&p3);
+                        const glyph_rect = Rectf{
+                            .left = cpos.x,
+                            .right = cpos.x + data.advance,
+                            .bottom = cpos.y,
+                            .top = cpos.y + this.size,
+                        };
+                        draw_glyph(
+                            glyph_rect,
+                            Rectf{ .left = uv_x, .right = uv_x + uv_w, .bottom = uv_y_top - uv_h, .top = uv_y_top },
+                        );
 
                         if (renderer.DEBUG_RENDER_FONT()) {
-                            this.draw_debug_glyph(cpos, data.base, data.advance, null);
+                            this.draw_debug_glyph(cpos, data.base, data.advance, glyph_rect);
                         }
 
                         cpos.x += data.advance;
@@ -331,39 +318,23 @@ pub const Font = struct {
                 {
                     for (str) |c| {
                         const i = if (c >= data.first_glyph and c < data.first_glyph + data.valid_glyphs) (c - data.first_glyph) + 1 else 0;
+
                         const glyph = data.glyphs[i];
+                        assert(glyph.id == c);
                         const left = cpos.x + glyph.offset.x;
-                        const right = left + glyph.size.x;
-                        const top = cpos.y + data.line_height - glyph.offset.y;
-                        const bottom = top - glyph.size.y;
+                        const top = cpos.y + this.size - glyph.offset.y;
 
-                        const p1 = Vector2f{ .x = left, .y = top };
-                        const p2 = Vector2f{ .x = left, .y = bottom };
-                        const p3 = Vector2f{ .x = right, .y = bottom };
-                        const p4 = Vector2f{ .x = right, .y = top };
+                        const glyph_rect = Rectf{
+                            .left = left,
+                            .right = left + glyph.size.x,
+                            .bottom = top - glyph.size.y,
+                            .top = top,
+                        };
 
-                        const uv1 = glyph.uv_rect.pos_tl();
-                        const uv2 = glyph.uv_rect.pos_bl();
-                        const uv3 = glyph.uv_rect.pos_br();
-                        const uv4 = glyph.uv_rect.pos_tr();
-
-                        // TODO: Use im_texture_uv
-                        renderer.im_uv(uv1.x, uv1.y);
-                        renderer.im_vertexf(&p1);
-                        renderer.im_uv(uv2.x, uv2.y);
-                        renderer.im_vertexf(&p2);
-                        renderer.im_uv(uv4.x, uv4.y);
-                        renderer.im_vertexf(&p4);
-
-                        renderer.im_uv(uv4.x, uv4.y);
-                        renderer.im_vertexf(&p4);
-                        renderer.im_uv(uv2.x, uv2.y);
-                        renderer.im_vertexf(&p2);
-                        renderer.im_uv(uv3.x, uv3.y);
-                        renderer.im_vertexf(&p3);
+                        draw_glyph(glyph_rect, glyph.uv_rect);
 
                         if (renderer.DEBUG_RENDER_FONT()) {
-                            this.draw_debug_glyph(cpos, data.base, glyph.advance, .{ p1, p2, p3, p4 });
+                            this.draw_debug_glyph(cpos, data.base, glyph.advance, glyph_rect);
                         }
 
                         cpos.x += glyph.advance;
@@ -392,28 +363,15 @@ pub const Font = struct {
                         const y0 = shf - quad.y0;
                         const y1 = shf - quad.y1;
 
-                        const p1 = Vector2f{ .x = quad.x0, .y = y0 };
-                        const p2 = Vector2f{ .x = quad.x0, .y = y1 };
-                        const p3 = Vector2f{ .x = quad.x1, .y = y1 };
-                        const p4 = Vector2f{ .x = quad.x1, .y = y0 };
-
-                        renderer.im_uv(quad.s0, quad.t0);
-                        renderer.im_vertexf(&p1);
-                        renderer.im_uv(quad.s0, quad.t1);
-                        renderer.im_vertexf(&p2);
-                        renderer.im_uv(quad.s1, quad.t0);
-                        renderer.im_vertexf(&p4);
-
-                        renderer.im_uv(quad.s1, quad.t0);
-                        renderer.im_vertexf(&p4);
-                        renderer.im_uv(quad.s0, quad.t1);
-                        renderer.im_vertexf(&p2);
-                        renderer.im_uv(quad.s1, quad.t1);
-                        renderer.im_vertexf(&p3);
+                        const glyph_rect = Rectf{ .left = quad.x0, .right = quad.x1, .bottom = y1, .top = y0 };
+                        draw_glyph(
+                            glyph_rect,
+                            .{ .left = quad.s0, .right = quad.s1, .bottom = quad.t1, .top = quad.t0 },
+                        );
 
                         if (renderer.DEBUG_RENDER_FONT()) {
                             const advance = stb_pos.x - fpos.x;
-                            this.draw_debug_glyph(fpos, data.base, advance, .{ p1, p2, p3, p4 });
+                            this.draw_debug_glyph(fpos, data.base, advance, glyph_rect);
                         }
 
                         fpos.x = stb_pos.x;
@@ -424,7 +382,33 @@ pub const Font = struct {
         }
     }
 
-    inline fn draw_debug_glyph(this: *const Font, pos: Vector2f, base: float, advance: float, glyph_rect: ?[4]Vector2f) void {
+    inline fn draw_glyph(rect: Rectf, uv_rect: Rectf) void {
+        const p0 = Vector2f{ .x = rect.left, .y = rect.top };
+        const p1 = Vector2f{ .x = rect.left, .y = rect.bottom };
+        const p2 = Vector2f{ .x = rect.right, .y = rect.bottom };
+        const p3 = Vector2f{ .x = rect.right, .y = rect.top };
+
+        const uv0 = Vector2f{ .x = uv_rect.left, .y = uv_rect.top };
+        const uv1 = Vector2f{ .x = uv_rect.left, .y = uv_rect.bottom };
+        const uv2 = Vector2f{ .x = uv_rect.right, .y = uv_rect.bottom };
+        const uv3 = Vector2f{ .x = uv_rect.right, .y = uv_rect.top };
+
+        renderer.im_uv(uv0.x, uv0.y);
+        renderer.im_vertexf(&p0);
+        renderer.im_uv(uv1.x, uv1.y);
+        renderer.im_vertexf(&p1);
+        renderer.im_uv(uv3.x, uv3.y);
+        renderer.im_vertexf(&p3);
+
+        renderer.im_uv(uv3.x, uv3.y);
+        renderer.im_vertexf(&p3);
+        renderer.im_uv(uv1.x, uv1.y);
+        renderer.im_vertexf(&p1);
+        renderer.im_uv(uv2.x, uv2.y);
+        renderer.im_vertexf(&p2);
+    }
+
+    inline fn draw_debug_glyph(this: *const Font, pos: Vector2f, base: float, advance: float, glyph_rect: ?Rectf) void {
         gl.end();
         defer gl.begin(gl.TRIANGLES);
 
@@ -435,10 +419,17 @@ pub const Font = struct {
         gl.getFloatv(gl.CURRENT_COLOR, @ptrCast(&color));
         defer renderer.im_color(&color);
 
-        if (glyph_rect) |gr| renderer.im_lines_strip(float, &.{ gr[0], gr[1], gr[2], gr[3], gr[0] }, .{
-            .color = Color.RED,
-            .width = 1,
-        });
+        if (glyph_rect) |gr| {
+            const p0 = Vector2f{ .x = gr.left, .y = gr.top };
+            const p1 = Vector2f{ .x = gr.left, .y = gr.bottom };
+            const p2 = Vector2f{ .x = gr.right, .y = gr.bottom };
+            const p3 = Vector2f{ .x = gr.right, .y = gr.top };
+
+            renderer.im_lines_strip(float, &.{ p0, p1, p2, p3, p0 }, .{
+                .color = Color.RED,
+                .width = 1,
+            });
+        }
 
         const dp2 = pos;
         const dp1 = dp2.add(.{ .y = this.size });
@@ -707,7 +698,7 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
         }
     }
 
-    const glyphs = allocators.resource_allocator.alloc(Font.Glyph, glyph_count) catch
+    const glyphs = allocators.resource_allocator.alloc(Font.Bitmap_Data.Glyph, glyph_count) catch
         return Resource_Load_Error.Resource_Arena_Out_Of_Memory;
 
     var found_invalid_glyph = false;
@@ -798,15 +789,27 @@ fn parse_fnt_data(reader: *const std.io.AnyReader) Parse_Error!Parsed_Fnt_Data {
 
             const leftf = @as(float, @floatFromInt(x.?)) / scale_wf;
             const rightf = @as(float, @floatFromInt(x.? + width.?)) / scale_wf;
-            const topf = @as(float, @floatFromInt(y.?)) / scale_hf;
-            const bottomf = @as(float, @floatFromInt(y.? + height.?)) / scale_hf;
+            const bottomf = 1 - (@as(float, @floatFromInt(y.? + height.?)) / scale_hf);
+            const topf = 1 - (@as(float, @floatFromInt(y.?)) / scale_hf);
 
-            glyphs[glyph_idx] = .{
+            // yoffset.? = @as(renderer.int, @intCast(size)) - yoffset.?;
+
+            id.? = if (id.? == -1) 0 else id.?;
+            const idx: usize = @intCast(if (id.? == 0) 0 else (id.? - first_char.?) + 1);
+            glyphs[idx] = .{
+                .id = @intCast(id.?),
                 .uv_rect = .{ .left = leftf, .right = rightf, .bottom = bottomf, .top = topf },
                 .advance = @floatFromInt(xadvance.?),
                 .offset = .{ .x = @floatFromInt(xoffset.?), .y = @floatFromInt(yoffset.?) },
                 .size = .{ .x = @floatFromInt(width.?), .y = @floatFromInt(height.?) },
             };
+
+            // const g = &glyphs[idx];
+            // const r = g.uv_rect;
+            // dlog(
+            //     "glyph uv: '{c}': {d:.3}, {d:.3} -> {d:.3}, {d:.3}, offset: {d}",
+            //     .{ @as(u8, @intCast(id.?)), r.left, r.bottom, r.right, r.top, g.offset.y },
+            // );
         }
     }
 

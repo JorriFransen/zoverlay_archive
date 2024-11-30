@@ -144,6 +144,7 @@ var widgets = [_]Widget{
     },
 };
 
+var test_texture: renderer.Texture = undefined;
 var default_mono_font: renderer.Font = undefined;
 var default_font: renderer.Font = undefined;
 var ttf_font: renderer.Font = undefined;
@@ -168,6 +169,7 @@ pub fn init(hWnd: win.HWND, w_size: Vector2i) Overlay_Init_Error!void {
 
     current_cursor = default_cursor;
 
+    test_texture = try renderer.Texture.load_path("res\\test.png");
     default_mono_font = try renderer.Font.load_mono_bitmap_path("res\\profont-mono-72_0.png", 72, 36, 18);
     default_font = try renderer.Font.load_bitmap_path("res\\arial-72.fnt");
     ttf_font = try renderer.Font.load_truetype_path("res\\ProFontWindows.ttf", 72);
@@ -496,9 +498,9 @@ fn draw_widget_2(w: *const Widget) void {
     renderer.im_string(p, &ttf_font, fps_str, .{});
     // renderer.im_string(p, &ttf_font, dt_str, .{});
 
-    // const trect = Recti{ .left = 500, .bottom = 500, .right = @intCast(500 + ttf_font.texture.width), .top = @intCast(500 + ttf_font.texture.height) };
+    const trect = Recti{ .left = 500, .bottom = 500, .right = @intCast(500 + test_texture.width), .top = @intCast(500 + test_texture.height) };
     // renderer.im_rect(trect, Color.BLACK);
-    // renderer.im_texture(trect, &ttf_font.texture, .{});
+    renderer.im_texture(trect, &test_texture, .{});
 }
 
 pub fn Sample(comptime T: type) type {

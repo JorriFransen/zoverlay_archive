@@ -4,6 +4,7 @@ pub const image = struct {
         @cInclude("stb_image_write.h");
     });
 
+    pub const set_flip_vertically_on_load = f("stbi_set_flip_vertically_on_load", fn (v: c_int) callconv(.C) void);
     pub const load = f("stbi_load", fn (path: [*:0]const u8, x: *c_int, y: *c_int, c: *c_int, desired_c: c_int) callconv(.C) ?[*]const u8);
     pub const free = f("stbi_image_free", fn (data: [*]const u8) callconv(.C) void);
 

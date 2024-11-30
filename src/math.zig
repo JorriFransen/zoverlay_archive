@@ -93,19 +93,19 @@ pub fn Rect(comptime T: type) type {
             };
         }
 
-        pub fn pos_bl(this: *const @This()) Vector2(T) {
+        pub inline fn pos_bl(this: *const @This()) Vector2(T) {
             return .{ .x = this.left, .y = this.bottom };
         }
 
-        pub fn pos_tl(this: *const @This()) Vector2(T) {
+        pub inline fn pos_tl(this: *const @This()) Vector2(T) {
             return .{ .x = this.left, .y = this.top };
         }
 
-        pub fn pos_br(this: *const @This()) Vector2(T) {
+        pub inline fn pos_br(this: *const @This()) Vector2(T) {
             return .{ .x = this.right, .y = this.bottom };
         }
 
-        pub fn pos_tr(this: *const @This()) Vector2(T) {
+        pub inline fn pos_tr(this: *const @This()) Vector2(T) {
             return .{ .x = this.right, .y = this.top };
         }
 
