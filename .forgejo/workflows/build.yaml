@@ -5,6 +5,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+      - run: zig version
       - run: zig build --verbose
       - run: zig build test -fwine --verbose
       - name: Release build
